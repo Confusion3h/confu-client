@@ -44,7 +44,11 @@ public class LanguageManager {
 	public void setCurrentLanguage(Language currentLanguage) {
 		
 		this.currentLanguage = currentLanguage;
-		this.loadMap(translateMap, currentLanguage.getId());
+		translateMap.clear();
+		loadMap(translateMap, Language.ENGLISHGB.getId());
+		if (currentLanguage != Language.ENGLISHGB) {
+			loadMap(translateMap, currentLanguage.getId());
+		}
 		
 		for(TranslateText text : TranslateText.values()) {
 			if(translateMap.containsKey(text.getKey())) {

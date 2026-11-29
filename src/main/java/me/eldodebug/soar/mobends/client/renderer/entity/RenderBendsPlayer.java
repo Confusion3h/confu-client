@@ -2,6 +2,7 @@ package me.eldodebug.soar.mobends.client.renderer.entity;
 
 import org.lwjgl.opengl.GL11;
 
+import me.eldodebug.soar.management.cosmetic.CosmeticRegistry;
 import me.eldodebug.soar.mobends.client.model.entity.ModelBendsPlayer;
 import me.eldodebug.soar.mobends.client.renderer.entity.layers.LayerBendsCape;
 import me.eldodebug.soar.mobends.client.renderer.entity.layers.LayerBendsCustomHead;
@@ -32,6 +33,7 @@ public class RenderBendsPlayer extends RenderPlayer{
         this.addLayer(new LayerHeldItem(this));
         this.addLayer(new LayerBendsCape(this));
         this.layerRenderers.add(new LayerBendsCustomHead((ModelBendsPlayer) this.getMainModel()));
+        this.addLayer(new CosmeticRegistry(this));
     }
 
     @SuppressWarnings("unchecked")
@@ -44,6 +46,7 @@ public class RenderBendsPlayer extends RenderPlayer{
         this.addLayer(new LayerHeldItem(this));
         this.addLayer(new LayerBendsCape(this));
         this.layerRenderers.add(new LayerBendsCustomHead((ModelBendsPlayer) this.getMainModel()));
+        this.addLayer(new CosmeticRegistry(this));
     }
     
     @Override

@@ -19,6 +19,8 @@ public final class ConfuConfig {
 	private static final String LANGUAGE = "language";
 	private static final String MODULES = "modules";
 
+	private static final String CARPYY_WELCOME_SEEN = "carpyyWelcomeSeen";
+
 	private final Path file;
 	private JsonObject root;
 
@@ -50,6 +52,16 @@ public final class ConfuConfig {
 
 	public void setLanguage(String code) {
 		root.addProperty(LANGUAGE, code);
+	}
+
+	public boolean hasSeenCarpyyWelcome() {
+		JsonElement seen = root.get(CARPYY_WELCOME_SEEN);
+		return seen != null && seen.isJsonPrimitive() && seen.getAsJsonPrimitive().isBoolean() && seen.getAsBoolean();
+	}
+
+	public void markCarpyyWelcomeSeen() {
+		root.addProperty(CARPYY_WELCOME_SEEN, true);
+		save();
 	}
 
 	public JsonObject modules() {
