@@ -2,6 +2,7 @@ package me.eldodebug.soar.injection.mixin.mixins.render;
 
 import me.eldodebug.soar.utils.animation.simple.SimpleAnimation;
 import org.spongepowered.asm.mixin.Final;
+import org.lwjgl.opengl.GL11;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -222,12 +223,18 @@ public abstract class MixinEntityRenderer {
 		EventShader event = new EventShader();
 		event.call();
 		
-		for(ShaderGroup group : event.getGroups()) {
-			GlStateManager.matrixMode(5890);
+		for (ShaderGroup group : event.getGroups()) {
+			int previousMode = GL11.glGetInteger(GL11.GL_MATRIX_MODE);
+			GlStateManager.matrixMode(GL11.GL_TEXTURE);
 			GlStateManager.pushMatrix();
-			GlStateManager.loadIdentity();
-			group.loadShaderGroup(((IMixinMinecraft)mc).getTimer().renderPartialTicks);
-			GlStateManager.popMatrix();
+			try {
+				GlStateManager.loadIdentity();
+				group.loadShaderGroup(((IMixinMinecraft) mc).getTimer().renderPartialTicks);
+			} finally {
+				GlStateManager.matrixMode(GL11.GL_TEXTURE);
+				GlStateManager.popMatrix();
+				GlStateManager.matrixMode(previousMode);
+			}
 		}
 	}
 	
