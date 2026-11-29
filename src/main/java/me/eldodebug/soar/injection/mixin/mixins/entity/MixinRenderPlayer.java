@@ -47,8 +47,7 @@ public abstract class MixinRenderPlayer  extends RendererLivingEntity<AbstractCl
     @Inject(method = "setModelVisibilities", at = @At("HEAD"))
     private void setModelProperties(AbstractClientPlayer abstractClientPlayer, CallbackInfo info) {
     	
-    	if(Skin3DMod.getInstance().isToggled()) {
-    		
+        if (Skin3DMod.getInstance().isToggled() && Minecraft.getMinecraft().thePlayer != null) {
             ModelPlayer playerModel = (ModelPlayer) getMainModel();
             
             if(Minecraft.getMinecraft().thePlayer.getPositionVector().squareDistanceTo(abstractClientPlayer.getPositionVector()) < Skin3DMod.getInstance().getRenderDistanceLOD() * Skin3DMod.getInstance().getRenderDistanceLOD()) {

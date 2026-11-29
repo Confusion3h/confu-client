@@ -31,7 +31,7 @@ public class MixinAbstractClientPlayer {
 	@Inject(method = "getLocationSkin", at = @At("HEAD"), cancellable = true)
 	public void onGetLocationSkin(CallbackInfoReturnable<ResourceLocation> cir) {
 		
-		EventLocationSkin event = new EventLocationSkin(playerInfo);
+		EventLocationSkin event = new EventLocationSkin((AbstractClientPlayer) (Object) this);
 		event.call();
 		
 		if(event.isCancelled()) {
