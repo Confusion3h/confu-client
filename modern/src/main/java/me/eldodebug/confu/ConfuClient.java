@@ -221,6 +221,7 @@ public class ConfuClient implements ClientModInitializer {
 	}
 
 	private void onClientTick(MinecraftClient client) {
+		me.eldodebug.confu.debug.SelfTest.tick(client);
 		while (menuKey.wasPressed()) {
 			if (client.currentScreen == null) {
 				client.setScreen(me.eldodebug.soar.Glide.getInstance().getModMenu());

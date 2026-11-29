@@ -45,7 +45,11 @@ public final class ModuleManager {
 		for (Module module : modules) {
 			module.tickKeys();
 			if (module.isEnabled()) {
-				module.onTick();
+				try {
+					module.onTick();
+				} catch (RuntimeException e) {
+					fail(module, "tick", e);
+				}
 			}
 		}
 	}
@@ -53,8 +57,22 @@ public final class ModuleManager {
 	public void renderHud(DrawContext context, float tickDelta) {
 		for (Module module : modules) {
 			if (module.isEnabled()) {
-				module.renderHud(context, tickDelta);
+				try {
+					module.renderHud(context, tickDelta);
+				} catch (RuntimeException e) {
+					fail(module, "renderHud", e);
+				}
 			}
+		}
+	}
+
+	/** A mod that throws is switched off instead of crashing the game (one broken mod must not end the session). */
+	private static void fail(Module module, String where, RuntimeException e) {
+		org.slf4j.LoggerFactory.getLogger("Confu").error("Mod '{}' failed in {} and was disabled", module.id(), where, e);
+		me.eldodebug.confu.debug.SelfTest.error(module, where, e);
+		try {
+			module.setEnabled(false);
+		} catch (RuntimeException ignored) {
 		}
 	}
 

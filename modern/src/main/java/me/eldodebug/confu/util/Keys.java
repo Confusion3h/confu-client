@@ -11,9 +11,15 @@ public final class Keys {
 	private Keys() {
 	}
 
+	/** Developer self-test only (see debug.SelfTest): a key code reported as held. */
+	public static int forcedDown = NONE;
+
 	public static boolean isDown(int code) {
 		if (code == NONE) {
 			return false;
+		}
+		if (code == forcedDown) {
+			return true;
 		}
 		long handle = MinecraftClient.getInstance().getWindow().getHandle();
 		return InputUtil.isKeyPressed(handle, code);
