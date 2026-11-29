@@ -38,9 +38,21 @@ public final class WaypointModule extends Module {
 		}
 	}
 
+	private boolean wasDown;
+
 	@Override
 	public void onTick() {
-		if (mc.player != null && mc.currentScreen == null && keyPressed()) {
+		boolean down = add.bound() && me.eldodebug.confu.util.Keys.isDown(add.code());
+		boolean edge = down && !wasDown;
+		wasDown = down;
+		if (!edge || mc.player == null) {
+			return;
+		}
+		// 1.20.1 binds B to Social Interactions as well; vanilla opens that screen earlier in the same tick.
+		boolean sameAsSocial = mc.currentScreen instanceof net.minecraft.client.gui.screen.multiplayer.SocialInteractionsScreen
+				&& mc.options.socialInteractionsKey.getDefaultKey() != null
+				&& net.minecraft.client.util.InputUtil.fromTranslationKey(mc.options.socialInteractionsKey.getBoundKeyTranslationKey()).getCode() == add.code();
+		if (mc.currentScreen == null || sameAsSocial) {
 			mc.setScreen(new GuiWaypoint());
 		}
 	}
