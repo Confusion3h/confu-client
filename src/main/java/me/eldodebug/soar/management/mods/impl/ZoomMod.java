@@ -16,7 +16,7 @@ import me.eldodebug.soar.utils.animation.simple.SimpleAnimation;
 
 public class ZoomMod extends Mod {
 
-	private SimpleAnimation zoomAnimation = new SimpleAnimation();
+	private SimpleAnimation zoomAnimation = new SimpleAnimation(1);
 	
 	private boolean active;
 	private float lastSensitivity;
@@ -39,7 +39,7 @@ public class ZoomMod extends Mod {
 
 	@EventTarget
 	public void onTick(EventTick event) {
-		if(keybindSetting.isKeyDown()) {
+		if (mc.theWorld != null && mc.thePlayer != null && keybindSetting.isKeyDown()) {
 			if(!active) {
 				active = true;
 				lastSensitivity = mc.gameSettings.mouseSensitivity;
@@ -48,14 +48,27 @@ public class ZoomMod extends Mod {
 				mc.gameSettings.smoothCamera = smoothCameraSetting.isToggled();
 				mc.renderGlobal.setDisplayListEntitiesDirty();
 			}
-		}else if(active) {
-			active = false;
-			setFactor(1);
-			mc.gameSettings.mouseSensitivity = lastSensitivity;
-			mc.gameSettings.smoothCamera = wasCinematic;
+		} else if (active) {
+			stopZoom();
 		}
 	}
-	
+
+	@Override
+	public void onDisable() {
+		if (active) {
+			stopZoom();
+		}
+		zoomAnimation.setValue(1);
+		super.onDisable();
+	}
+
+	private void stopZoom() {
+		active = false;
+		setFactor(1);
+		mc.gameSettings.mouseSensitivity = lastSensitivity;
+		mc.gameSettings.smoothCamera = wasCinematic;
+	}
+
 	@EventTarget
 	public void onFov(EventZoomFov event) {
 		
