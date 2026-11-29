@@ -136,6 +136,10 @@ public abstract class Module {
 		return add(new me.eldodebug.confu.module.setting.ColorSetting(key, nameKey, defaultArgb, showAlpha));
 	}
 
+	protected final me.eldodebug.confu.module.setting.FileSetting file(String key, String nameKey) {
+		return add(new me.eldodebug.confu.module.setting.FileSetting(key, nameKey));
+	}
+
 	protected final StringSetting string(String key, String nameKey, String defaultValue) {
 		return add(new StringSetting(key, nameKey, defaultValue));
 	}
