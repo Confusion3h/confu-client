@@ -69,14 +69,14 @@ public final class TargetIndicatorModule extends Module {
 		}
 		if (mc.crosshairTarget instanceof EntityHitResult hit
 				&& hit.getEntity() instanceof AbstractClientPlayerEntity player
-				&& player != target && inTablist(player)) {
+				&& inTablist(player)) {
 			target = player;
 			targetTime = System.currentTimeMillis();
-		} else if (mc.crosshairTarget == null && System.currentTimeMillis() - targetTime > TARGET_TIMEOUT) {
+		} else if (System.currentTimeMillis() - targetTime > TARGET_TIMEOUT) {
 			target = null;
 		}
 		if (target != null) {
-			if (!target.isAlive() || !mc.player.isAlive() || target.isInvisible()
+			if (target.getWorld() != mc.world || !target.isAlive() || !mc.player.isAlive() || target.isInvisible()
 					|| target.squaredDistanceTo(mc.player) > 144) {
 				target = null;
 			}

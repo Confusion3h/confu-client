@@ -64,6 +64,18 @@ public abstract class ItemEntityRendererMixin {
 	}
 
 	@Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/item/ItemRenderer;renderItem(Lnet/minecraft/item/ItemStack;Lnet/minecraft/client/render/model/json/ModelTransformationMode;ZLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;IILnet/minecraft/client/render/model/BakedModel;)V", shift = At.Shift.BEFORE))
+	private void confu$uhcScale(ItemEntity entity, float yaw, float tickDelta, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, CallbackInfo ci) {
+		me.eldodebug.confu.module.impl.UhcOverlayModule uhc = me.eldodebug.confu.module.impl.UhcOverlayModule.get();
+		if (uhc == null) {
+			return;
+		}
+		float scale = uhc.scaleFor(entity.getStack());
+		if (scale != 1F) {
+			matrices.scale(scale, scale, scale);
+		}
+	}
+
+	@Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/item/ItemRenderer;renderItem(Lnet/minecraft/item/ItemStack;Lnet/minecraft/client/render/model/json/ModelTransformationMode;ZLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;IILnet/minecraft/client/render/model/BakedModel;)V", shift = At.Shift.BEFORE))
 	private void confu$physicsSpin(ItemEntity entity, float yaw, float tickDelta, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, CallbackInfo ci) {
 		ItemPhysicsModule physics = ItemPhysicsModule.get();
 		if (physics == null || !physics.isEnabled() || entity.isOnGround()) {

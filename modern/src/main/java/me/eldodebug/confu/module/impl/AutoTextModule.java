@@ -35,7 +35,13 @@ public final class AutoTextModule extends Module {
 	private boolean fire(KeybindSetting key, String text, boolean was) {
 		boolean down = key.bound() && Keys.isDown(key.code());
 		if (down && !was && text != null && !text.isEmpty()) {
-			mc.player.networkHandler.sendChatMessage(text);
+			if (text.startsWith("/")) {
+				if (text.length() > 1) {
+					mc.player.networkHandler.sendChatCommand(text.substring(1));
+				}
+			} else {
+				mc.player.networkHandler.sendChatMessage(text);
+			}
 		}
 		return down;
 	}

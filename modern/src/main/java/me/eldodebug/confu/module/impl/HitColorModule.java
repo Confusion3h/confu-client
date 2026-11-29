@@ -21,13 +21,13 @@ public final class HitColorModule extends Module {
 		super("hit_color", Category.RENDER, "tt:HIT_COLOR", "tt:HIT_COLOR_DESCRIPTION");
 	}
 
-	public float[] rgbaOrNull() {
+	public int hurtColor(int fallback) {
 		if (!isEnabled()) {
-			return null;
+			return fallback;
 		}
 		Color c = customColor.enabled()
 				? new Color(red.getInt(), green.getInt(), blue.getInt())
 				: Glide.getInstance().getColorManager().getCurrentColor().getInterpolateColor();
-		return new float[] {c.getRed() / 255F, c.getGreen() / 255F, c.getBlue() / 255F, alpha.getFloat()};
+		return (Math.round((1F - alpha.getFloat()) * 255) << 24) | (c.getBlue() << 16) | (c.getGreen() << 8) | c.getRed();
 	}
 }

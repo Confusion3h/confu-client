@@ -16,7 +16,7 @@ import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 
 /** 1.8.9 ChunkBordersMod: blue chunk edges + yellow section grid. */
 public final class ChunkBordersModule extends Module {
@@ -45,10 +45,10 @@ public final class ChunkBordersModule extends Module {
 		if (player == null) {
 			return;
 		}
-		float frame = ctx.tickDelta();
-		double camX = MathHelper.lerp(frame, player.prevX, player.getX());
-		double camY = MathHelper.lerp(frame, player.prevY, player.getY());
-		double camZ = MathHelper.lerp(frame, player.prevZ, player.getZ());
+		Vec3d camera = ctx.camera().getPos();
+		double camX = camera.x;
+		double camY = camera.y;
+		double camZ = camera.z;
 		int chunkX = player.getBlockX() >> 4;
 		int chunkZ = player.getBlockZ() >> 4;
 
@@ -67,7 +67,8 @@ public final class ChunkBordersModule extends Module {
 
 		double baseX = chunkX * 16.0 - camX;
 		double baseZ = chunkZ * 16.0 - camZ;
-		double baseY = -camY;
+		double baseY = ctx.world().getBottomY() - camY;
+		int height = ctx.world().getHeight();
 
 		for (int ez = -2; ez <= 2; ez++) {
 			for (int ex = -2; ex <= 2; ex++) {
@@ -77,20 +78,20 @@ public final class ChunkBordersModule extends Module {
 				double x = baseX + ex * 16.0;
 				double z = baseZ + ez * 16.0;
 				vert(buf, matrix, x, baseY, z, blue);
-				vert(buf, matrix, x, baseY + 256, z, blue);
+				vert(buf, matrix, x, baseY + height, z, blue);
 				vert(buf, matrix, x + 16, baseY, z, blue);
-				vert(buf, matrix, x + 16, baseY + 256, z, blue);
+				vert(buf, matrix, x + 16, baseY + height, z, blue);
 				vert(buf, matrix, x, baseY, z + 16, blue);
-				vert(buf, matrix, x, baseY + 256, z + 16, blue);
+				vert(buf, matrix, x, baseY + height, z + 16, blue);
 				vert(buf, matrix, x + 16, baseY, z + 16, blue);
-				vert(buf, matrix, x + 16, baseY + 256, z + 16, blue);
+				vert(buf, matrix, x + 16, baseY + height, z + 16, blue);
 			}
 		}
 
 		double x0 = baseX;
 		double z0 = baseZ;
-		for (int y = 0; y < 257; y++) {
-			if (y < 256) {
+		for (int y = 0; y <= height; y++) {
+			if (y < height) {
 				for (int n = 1; n < 16; n++) {
 					vert(buf, matrix, x0 + n, baseY + y, z0, yellow);
 					vert(buf, matrix, x0 + n, baseY + y + 1, z0, yellow);

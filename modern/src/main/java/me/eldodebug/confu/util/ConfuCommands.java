@@ -32,6 +32,11 @@ public final class ConfuCommands {
 			return;
 		}
 		ChatTranslateModule module = ConfuClient.get().modules().get(ChatTranslateModule.class);
+		var handler = mc.getNetworkHandler();
+		if (!module.isEnabled() || handler == null) {
+			return;
+		}
+		int generation = module.generation();
 		String to = switch (module.language()) {
 			case "english" -> Translator.ENGLISH;
 			case "chinese" -> Translator.CHINESE_SIMPLIFIED;
@@ -41,7 +46,11 @@ public final class ConfuCommands {
 		CompletableFuture.runAsync(() -> {
 			try {
 				String result = Translator.translate(text, Translator.AUTO_DETECT, to);
-				mc.execute(() -> post(Text.literal("[Translate] ").formatted(Formatting.GREEN).append(Text.literal(result))));
+				mc.execute(() -> {
+					if (mc.getNetworkHandler() == handler && module.isEnabled() && module.generation() == generation) {
+						post(Text.literal("[Translate] ").formatted(Formatting.GREEN).append(Text.literal(result)));
+					}
+				});
 			} catch (Exception e) {
 				ConfuClient.LOGGER.warn("Translation failed", e);
 			}

@@ -13,6 +13,9 @@ public abstract class LivingEntityMixin {
 
 	@Inject(method = "getHandSwingDuration", at = @At("HEAD"), cancellable = true)
 	private void confu$slowSwing(CallbackInfoReturnable<Integer> cir) {
+		if ((Object) this != net.minecraft.client.MinecraftClient.getInstance().player || ConfuClient.get() == null) {
+			return;
+		}
 		int delay = ConfuClient.get().modules().get(SlowSwingModule.class).delayTicks();
 		if (delay > 0) {
 			cir.setReturnValue(delay);

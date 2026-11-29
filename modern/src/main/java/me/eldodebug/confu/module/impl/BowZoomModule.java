@@ -22,11 +22,10 @@ public final class BowZoomModule extends Module {
 			return 1F;
 		}
 		int duration = Math.min(mc.player.getItemUseTime(), 20);
-		float modifier = duration / 20F;
-		modifier = (modifier * modifier + modifier * 2F) / 3F;
-		if (modifier > 1F) {
-			modifier = 1F;
-		}
-		return 1F - modifier * 0.15F * factor.getFloat();
+		float draw = duration / 20F;
+		float strength = factor.getFloat();
+		// Preserve the legacy range through its default and taper stronger values before the FOV reaches zero.
+		float zoom = strength <= 5F ? 0.15F * strength : 0.75F + 0.02F * (strength - 5F);
+		return Math.max(0.05F, 1F - draw * draw * zoom);
 	}
 }

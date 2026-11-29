@@ -26,6 +26,8 @@ public final class FpsLimiterModule extends Module {
 			mc.getWindow().setFramerateLimit(guiFps.getInt());
 		} else if (limitMax.enabled()) {
 			mc.getWindow().setFramerateLimit(maxFps.getInt());
+		} else {
+			mc.getWindow().setFramerateLimit(mc.options.getMaxFps().getValue());
 		}
 	}
 

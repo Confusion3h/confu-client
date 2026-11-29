@@ -204,6 +204,7 @@ public class ConfuClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(this::onClientTick);
 		// 1.8.9 GlideHandler.onJoinServer: a profile with a server IP loads itself on join
 		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+			modules.get(SessionInfoModule.class).onJoinedServer();
 			net.minecraft.client.network.ServerInfo server = client.getCurrentServerEntry();
 			if (server == null) {
 				return;
@@ -227,6 +228,7 @@ public class ConfuClient implements ClientModInitializer {
 				client.setScreen(me.eldodebug.soar.Glide.getInstance().getModMenu());
 			}
 		}
+		me.eldodebug.confu.util.CombatHooks.tick(client.world);
 		modules.tick();
 	}
 

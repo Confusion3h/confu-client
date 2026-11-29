@@ -87,30 +87,35 @@ public abstract class ChatScreenMixin extends Screen {
 			return;
 		}
 
+		MinecraftClient mc = MinecraftClient.getInstance();
+		var handler = mc.getNetworkHandler();
+		if (handler == null) {
+			return;
+		}
+		var world = mc.world;
+		var player = mc.player;
+		String target = mod.targetLanguage();
+		int generation = mod.generation();
 		cir.setReturnValue(true);
 
 		CompletableFuture.runAsync(() -> {
 			String translated = message;
 			try {
-				translated = Translator.translate(message, Translator.AUTO_DETECT, mod.targetLanguage());
+				translated = Translator.translate(message, Translator.AUTO_DETECT, target);
 			} catch (Exception e) {
 				ConfuClient.LOGGER.warn("Translation failed", e);
 			}
 
 			String result = translated;
-			MinecraftClient mc = MinecraftClient.getInstance();
 			mc.execute(() -> {
-				if (mc.player == null) {
+				if (mc.getNetworkHandler() != handler || mc.world != world || mc.player != player
+						|| !mod.outgoing() || mod.generation() != generation) {
 					return;
 				}
 				if (addToHistory) {
 					mc.inGameHud.getChatHud().addToMessageHistory(result);
 				}
-				if (result.startsWith("/")) {
-					mc.player.networkHandler.sendChatCommand(result.substring(1));
-				} else {
-					mc.player.networkHandler.sendChatMessage(result);
-				}
+				handler.sendChatMessage(result);
 			});
 		});
 	}

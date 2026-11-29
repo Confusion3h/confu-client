@@ -21,7 +21,9 @@ public final class CpsModule extends SimpleNvgHudModule {
 
 	/** Called from the mouse mixin for every button press. */
 	public static synchronized void click(int button) {
-		long now = System.currentTimeMillis();
+		long now = System.nanoTime();
+		prune(LEFT, now);
+		prune(RIGHT, now);
 		if (button == 0) {
 			LEFT.addLast(now);
 		} else if (button == 1) {
@@ -30,11 +32,21 @@ public final class CpsModule extends SimpleNvgHudModule {
 	}
 
 	private static synchronized int count(Deque<Long> clicks) {
-		long cutoff = System.currentTimeMillis() - 1000L;
+		prune(clicks, System.nanoTime());
+		return clicks.size();
+	}
+
+	private static void prune(Deque<Long> clicks, long now) {
+		long cutoff = now - 1_000_000_000L;
 		while (!clicks.isEmpty() && clicks.peekFirst() < cutoff) {
 			clicks.pollFirst();
 		}
-		return clicks.size();
+	}
+
+	@Override
+	protected void onDisable() {
+		LEFT.clear();
+		RIGHT.clear();
 	}
 
 	@Override

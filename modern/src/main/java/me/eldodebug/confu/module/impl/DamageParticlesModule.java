@@ -28,6 +28,7 @@ public final class DamageParticlesModule extends Module {
 	private static final int DAMAGE_COLOR = 0xFF55FF55;
 	private static final int HEAL_COLOR = 0xFFFFFF55;
 
+	private final Map<LivingEntity, Integer> pendingDamage = new HashMap<>();
 	private final Map<LivingEntity, Float> healthMap = new HashMap<>();
 	private final List<DamageParticle> particles = new ArrayList<>();
 	private final Random random = new Random();
@@ -35,19 +36,35 @@ public final class DamageParticlesModule extends Module {
 
 	public DamageParticlesModule() {
 		super("damage_particles", Category.RENDER, "tt:DAMAGE_PARTICLES", "tt:DAMAGE_PARTICLES_DESCRIPTION");
+		me.eldodebug.confu.util.CombatHooks.onDamage((entity, source) -> {
+			if (isEnabled() && entity instanceof LivingEntity living && entity != mc.player) {
+				switchWorld();
+				pendingDamage.merge(living, 1, Integer::sum);
+			}
+		});
 		if (!registered) {
 			registered = true;
 			WorldRenderEvents.AFTER_TRANSLUCENT.register(DamageParticlesModule::render);
 		}
 	}
 
-	@Override
-	public void onTick() {
+	private void switchWorld() {
 		if (mc.world != world) {
 			world = mc.world;
-			healthMap.clear();
-			particles.clear();
+			onDisable();
 		}
+	}
+
+	@Override
+	protected void onDisable() {
+		healthMap.clear();
+		pendingDamage.clear();
+		particles.clear();
+	}
+
+	@Override
+	public void onTick() {
+		switchWorld();
 		if (mc.world == null) {
 			return;
 		}
@@ -79,13 +96,26 @@ public final class DamageParticlesModule extends Module {
 			if (before != after) {
 				boolean damaged = after < before;
 				double amount = MathUtils.roundToPlace(damaged ? before - after : after - before, 1);
-				double x = living.getX() - 0.5 + random.nextInt(5) * 0.1;
-				double y = living.getBoundingBox().minY + living.getBoundingBox().getYLength() / 2;
-				double z = living.getZ() - 0.5 + random.nextInt(5) * 0.1;
-				particles.add(new DamageParticle(x, y, z, String.valueOf(amount), damaged ? DAMAGE_COLOR : HEAL_COLOR));
+				if (damaged) {
+					pendingDamage.remove(living);
+				}
+				addParticle(living, String.valueOf(amount), damaged ? DAMAGE_COLOR : HEAL_COLOR);
 				healthMap.put(living, after);
 			}
 		}
+		pendingDamage.forEach((living, count) -> {
+			for (int i = 0; i < count; i++) {
+				addParticle(living, "Hit", DAMAGE_COLOR);
+			}
+		});
+		pendingDamage.clear();
+	}
+
+	private void addParticle(LivingEntity living, String text, int color) {
+		double x = living.getX() - 0.5 + random.nextInt(5) * 0.1;
+		double y = living.getBoundingBox().minY + living.getBoundingBox().getYLength() / 2;
+		double z = living.getZ() - 0.5 + random.nextInt(5) * 0.1;
+		particles.add(new DamageParticle(x, y, z, text, color));
 	}
 
 	private static void render(WorldRenderContext ctx) {

@@ -8,8 +8,10 @@ import me.eldodebug.confu.module.Module;
 /** 1.8.9 BorderlessFullscreenMod: undecorated fullscreen via GLFW. */
 public final class BorderlessFullscreenModule extends Module {
 
-	private int prevX, prevY, prevW, prevH;
-	private boolean applied;
+	private record WindowState(long monitor, int x, int y, int width, int height, int decorated, int refreshRate) {
+	}
+
+	private WindowState previous;
 
 	public BorderlessFullscreenModule() {
 		super("borderless_fullscreen", Category.OTHER, "tt:BORDERLESS_FULSCREEN", "tt:BORDERLESS_FULLSCREEN_DESCRIPTION");
@@ -17,35 +19,41 @@ public final class BorderlessFullscreenModule extends Module {
 
 	@Override
 	protected void onEnable() {
-		apply(true);
+		var window = mc.getWindow();
+		long handle = window.getHandle();
+		if (handle == 0) {
+			return;
+		}
+		long attached = GLFW.glfwGetWindowMonitor(handle);
+		var currentMonitor = window.getMonitor();
+		long monitor = attached != 0 ? attached : currentMonitor != null ? currentMonitor.getHandle() : GLFW.glfwGetPrimaryMonitor();
+		var mode = monitor == 0 ? null : GLFW.glfwGetVideoMode(monitor);
+		if (mode == null) {
+			return;
+		}
+		int[] x = new int[1], y = new int[1], width = new int[1], height = new int[1];
+		GLFW.glfwGetWindowPos(handle, x, y);
+		GLFW.glfwGetWindowSize(handle, width, height);
+		previous = new WindowState(attached, x[0], y[0], width[0], height[0],
+				GLFW.glfwGetWindowAttrib(handle, GLFW.GLFW_DECORATED), mode.refreshRate());
+		GLFW.glfwGetMonitorPos(monitor, x, y);
+		GLFW.glfwSetWindowAttrib(handle, GLFW.GLFW_DECORATED, GLFW.GLFW_FALSE);
+		GLFW.glfwSetWindowMonitor(handle, 0, x[0], y[0], mode.width(), mode.height(), GLFW.GLFW_DONT_CARE);
 	}
 
 	@Override
 	protected void onDisable() {
-		apply(false);
-	}
-
-	private void apply(boolean borderless) {
-		long handle = mc.getWindow().getHandle();
-		if (borderless) {
-			int[] x = new int[1], y = new int[1], w = new int[1], h = new int[1];
-			GLFW.glfwGetWindowPos(handle, x, y);
-			GLFW.glfwGetWindowSize(handle, w, h);
-			prevX = x[0];
-			prevY = y[0];
-			prevW = w[0];
-			prevH = h[0];
-			var monitor = GLFW.glfwGetPrimaryMonitor();
-			var mode = GLFW.glfwGetVideoMode(monitor);
-			if (mode != null) {
-				GLFW.glfwSetWindowAttrib(handle, GLFW.GLFW_DECORATED, GLFW.GLFW_FALSE);
-				GLFW.glfwSetWindowMonitor(handle, 0, 0, 0, mode.width(), mode.height(), mode.refreshRate());
-				applied = true;
-			}
-		} else if (applied) {
-			GLFW.glfwSetWindowAttrib(handle, GLFW.GLFW_DECORATED, GLFW.GLFW_TRUE);
-			GLFW.glfwSetWindowMonitor(handle, 0, prevX, prevY, prevW, prevH, 0);
-			applied = false;
+		if (previous == null) {
+			return;
 		}
+		long handle = mc.getWindow().getHandle();
+		long monitor = previous.monitor();
+		if (monitor != 0 && mc.getWindow().getMonitor() == null) {
+			monitor = 0;
+		}
+		GLFW.glfwSetWindowMonitor(handle, monitor, previous.x(), previous.y(), previous.width(), previous.height(),
+				monitor == 0 ? GLFW.GLFW_DONT_CARE : previous.refreshRate());
+		GLFW.glfwSetWindowAttrib(handle, GLFW.GLFW_DECORATED, previous.decorated());
+		previous = null;
 	}
 }

@@ -17,19 +17,40 @@ public final class DiscordRpcModule extends Module {
 		super("discord_rpc", Category.OTHER, "tt:DISCORD_RPC", "tt:DISCORD_RPC_DESCRIPTION");
 	}
 
+	private String lastId;
+
 	@Override
-	protected void onEnable() {
+	public void onTick() {
 		String id = appId.get().trim();
-		if (!id.matches("\\d{17,20}")) {
+		if (id.equals(lastId)) {
+			return;
+		}
+		stop();
+		lastId = id;
+		long parsed;
+		try {
+			if (!id.matches("[0-9]{17,20}")) {
+				throw new NumberFormatException();
+			}
+			parsed = Long.parseUnsignedLong(id);
+			if (parsed == 0L) {
+				throw new NumberFormatException();
+			}
+		} catch (NumberFormatException e) {
 			Glide.getInstance().getNotificationManager().post("Discord RPC",
 					"Set your Discord Application ID in this mod's settings", NotificationType.WARNING);
 			return;
 		}
-		discord.start(Long.parseLong(id));
+		discord.start(parsed);
 	}
 
 	@Override
 	protected void onDisable() {
+		lastId = null;
+		stop();
+	}
+
+	private void stop() {
 		if (discord.isStarted()) {
 			discord.stop();
 		}

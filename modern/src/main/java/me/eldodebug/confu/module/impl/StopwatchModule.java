@@ -15,7 +15,7 @@ import me.eldodebug.soar.utils.TimerUtils;
 public final class StopwatchModule extends SimpleNvgHudModule {
 
 	private final BooleanSetting icon = bool("icon", "tt:ICON", true);
-	private final KeybindSetting bind = extraKey("stopwatch_key", "tt:KEYBIND", GLFW.GLFW_KEY_P);
+	private final KeybindSetting bind = extraKey("stopwatch_key", "tt:KEYBIND", GLFW.GLFW_KEY_K);
 	private final TimerUtils timer = new TimerUtils();
 	private final DecimalFormat timeFormat = new DecimalFormat("0.00");
 	private int pressCount;
