@@ -2,6 +2,8 @@ package me.eldodebug.confu.module.impl;
 
 import me.eldodebug.confu.module.Category;
 import me.eldodebug.confu.module.Module;
+import com.google.gson.JsonObject;
+import me.eldodebug.confu.ConfuClient;
 import me.eldodebug.confu.module.setting.ComboSetting;
 
 /** 1.8.9 ChatTranslateMod: click-to-translate icon and translated outgoing chat. */
@@ -22,6 +24,38 @@ public final class ChatTranslateModule extends Module {
 	/** 1.8.9's GuiChat "Translate: On/Off" state, toggled in the chat screen. */
 	private boolean outgoing;
 	private String target = "ja";
+	private int generation;
+
+	public int generation() {
+		return generation;
+	}
+
+	@Override
+	protected void onDisable() {
+		generation++;
+	}
+
+	@Override
+	public void read(JsonObject json) {
+		var enabled = json.get("outgoing");
+		outgoing = enabled != null && enabled.isJsonPrimitive()
+				&& enabled.getAsJsonPrimitive().isBoolean() && enabled.getAsBoolean();
+		var selected = json.get("target");
+		if (selected != null && selected.isJsonPrimitive()) {
+			target = switch (selected.getAsString()) {
+				case "en", "zh-Hant", "zh-Hans" -> selected.getAsString();
+				default -> "ja";
+			};
+		}
+		super.read(json);
+	}
+
+	@Override
+	public void write(JsonObject json) {
+		super.write(json);
+		json.addProperty("outgoing", outgoing);
+		json.addProperty("target", target);
+	}
 
 	public boolean outgoing() {
 		return isEnabled() && outgoing;
@@ -29,6 +63,8 @@ public final class ChatTranslateModule extends Module {
 
 	public void toggleOutgoing() {
 		outgoing = !outgoing;
+		generation++;
+		ConfuClient.get().saveConfig();
 	}
 
 	public String targetLanguage() {
@@ -42,6 +78,7 @@ public final class ChatTranslateModule extends Module {
 			case "zh-Hant" -> target = "zh-Hans";
 			default -> target = "ja";
 		}
+		ConfuClient.get().saveConfig();
 	}
 
 	public static boolean iconSuppressed() {

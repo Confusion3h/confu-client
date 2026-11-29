@@ -3,8 +3,6 @@ package me.eldodebug.confu.mixin;
 import org.joml.Matrix4f;
 
 import me.eldodebug.confu.ConfuClient;
-import me.eldodebug.confu.module.impl.BowZoomModule;
-import me.eldodebug.confu.module.impl.FovModifierModule;
 import me.eldodebug.confu.module.impl.MinimalDamageShakeModule;
 import me.eldodebug.confu.module.impl.MinimalViewBobbingModule;
 import me.eldodebug.confu.module.impl.RearviewModule;
@@ -36,7 +34,7 @@ public abstract class GameRendererMixin {
 	@Inject(method = "getBasicProjectionMatrix", at = @At("RETURN"), cancellable = true)
 	private void confu$rearviewProjection(double fovDegrees, CallbackInfoReturnable<Matrix4f> cir) {
 		if (RearviewCamera.isRecording()) {
-			cir.setReturnValue(new Matrix4f().perspective((float) (fovDegrees * 0.01745329238474369),
+			cir.setReturnValue(new Matrix4f().perspective((float) (RearviewCamera.recordingFov() * 0.01745329238474369),
 					RearviewCamera.MIRROR_WIDTH / (float) RearviewCamera.MIRROR_HEIGHT, 0.05F,
 					((GameRenderer) (Object) this).getFarPlaneDistance()));
 		}
@@ -46,18 +44,7 @@ public abstract class GameRendererMixin {
 	private void confu$applyZoom(Camera camera, float tickDelta, boolean changingFov, CallbackInfoReturnable<Double> cir) {
 		ZoomModule zoom = ConfuClient.get().modules().get(ZoomModule.class);
 		float multiplier = zoom.fovMultiplier();
-		if (multiplier != 1F) {
-			cir.setReturnValue(cir.getReturnValue() * multiplier);
-		}
-		FovModifierModule fov = ConfuClient.get().modules().get(FovModifierModule.class);
-		float scale = fov.fovScale();
-		if (scale != 1F) {
-			cir.setReturnValue(cir.getReturnValue() * scale);
-		}
-		float bow = ConfuClient.get().modules().get(BowZoomModule.class).fovMultiplier();
-		if (bow != 1F) {
-			cir.setReturnValue(cir.getReturnValue() * bow);
-		}
+		cir.setReturnValue(net.minecraft.util.math.MathHelper.clamp(cir.getReturnValue() * multiplier, 1D, 179D));
 	}
 
 	@Inject(method = "bobView", at = @At("HEAD"), cancellable = true)

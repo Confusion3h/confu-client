@@ -1,6 +1,8 @@
 package me.eldodebug.confu.module;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import me.eldodebug.confu.ConfuClient;
 import me.eldodebug.confu.module.setting.BooleanSetting;
 import me.eldodebug.confu.module.setting.ComboSetting;
 import me.eldodebug.confu.module.setting.KeybindSetting;
@@ -75,10 +77,17 @@ public abstract class Module {
 
 	private void applyEnabled(boolean value) {
 		this.enabled = value;
-		if (value) {
-			onEnable();
-		} else {
-			onDisable();
+		try {
+			if (value) {
+				onEnable();
+			} else {
+				onDisable();
+			}
+		} catch (RuntimeException e) {
+			ModuleManager.reportFailure(this, value ? "enable" : "disable", e);
+			if (value) {
+				applyEnabled(false);
+			}
 		}
 	}
 
@@ -127,6 +136,10 @@ public abstract class Module {
 		return add(new me.eldodebug.confu.module.setting.ColorSetting(key, nameKey, defaultArgb, showAlpha));
 	}
 
+	protected final me.eldodebug.confu.module.setting.FileSetting file(String key, String nameKey) {
+		return add(new me.eldodebug.confu.module.setting.FileSetting(key, nameKey));
+	}
+
 	protected final StringSetting string(String key, String nameKey, String defaultValue) {
 		return add(new StringSetting(key, nameKey, defaultValue));
 	}
@@ -153,19 +166,29 @@ public abstract class Module {
 	}
 
 	public void read(JsonObject json) {
-		boolean wasEnabled = json.has("enabled") && json.get("enabled").getAsBoolean();
+		JsonElement enabledValue = json.get("enabled");
+		boolean wasEnabled = enabledValue != null && enabledValue.isJsonPrimitive()
+				&& enabledValue.getAsJsonPrimitive().isBoolean() && enabledValue.getAsBoolean();
 		for (Setting<?> setting : settings) {
-			setting.read(json);
+			if (!setting.persistent()) {
+				continue;
+			}
+			try {
+				setting.read(json);
+			} catch (RuntimeException e) {
+				setting.reset();
+				ConfuClient.LOGGER.warn("Invalid setting {} for mod {}", setting.key(), id, e);
+			}
 		}
-		if (wasEnabled != enabled) {
-			applyEnabled(wasEnabled);
-		}
+		setEnabled(wasEnabled);
 	}
 
 	public void write(JsonObject json) {
 		json.addProperty("enabled", enabled);
 		for (Setting<?> setting : settings) {
-			setting.write(json);
+			if (setting.persistent()) {
+				setting.write(json);
+			}
 		}
 	}
 }

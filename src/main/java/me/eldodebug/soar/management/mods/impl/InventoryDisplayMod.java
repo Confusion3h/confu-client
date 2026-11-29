@@ -19,6 +19,9 @@ public class InventoryDisplayMod extends HUDMod {
 	
 	@EventTarget
 	public void onRender2D(EventRender2D event) {
+		if (mc.thePlayer == null) {
+			return;
+		}
 		
 		int startX = this.getX() + 6;
 		int startY = this.getY() + 22;

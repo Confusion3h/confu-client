@@ -43,15 +43,16 @@ public final class ParticleCustomizerModule extends Module {
 			return;
 		}
 		PlayerEntity player = mc.player;
-		boolean critical = criticals.enabled() && player.fallDistance > 0.0F && !player.isOnGround()
+		boolean vanillaCrit = player.fallDistance > 0.0F && !player.isOnGround()
 				&& !player.isClimbing() && !player.isTouchingWater()
 				&& !player.hasStatusEffect(StatusEffects.BLINDNESS) && player.getVehicle() == null;
-		if (critical || alwaysCriticals.enabled()) {
-			spawn(entity, ParticleTypes.CRIT, criticalsAmount.getInt() - 1);
+		boolean vanillaSharp = sharpnessLevel(player.getMainHandStack()) > 0;
+		// Vanilla already spawns one burst when the hit really is a crit / enchanted; only then subtract it.
+		if ((criticals.enabled() && vanillaCrit) || alwaysCriticals.enabled()) {
+			spawn(entity, ParticleTypes.CRIT, criticalsAmount.getInt() - (vanillaCrit ? 1 : 0));
 		}
-		boolean sharp = sharpness.enabled() && sharpnessLevel(player.getMainHandStack()) > 0;
-		if (alwaysSharpness.enabled() || sharp) {
-			spawn(entity, ParticleTypes.ENCHANTED_HIT, sharpnessAmount.getInt() - 1);
+		if ((sharpness.enabled() && vanillaSharp) || alwaysSharpness.enabled()) {
+			spawn(entity, ParticleTypes.ENCHANTED_HIT, sharpnessAmount.getInt() - (vanillaSharp ? 1 : 0));
 		}
 	}
 

@@ -18,6 +18,6 @@ public final class TimeChangerModule extends Module {
 		if (!isEnabled()) {
 			return -1L;
 		}
-		return (long) ((time.getFloat() / 24F) * 24000F) % 24000L;
+		return ((long) (time.getFloat() * 1000F) + 18000L) % 24000L;
 	}
 }

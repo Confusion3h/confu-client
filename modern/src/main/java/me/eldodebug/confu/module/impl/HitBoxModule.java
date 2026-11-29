@@ -32,26 +32,9 @@ public final class HitBoxModule extends Module {
 		super("hitbox", Category.RENDER, "tt:HITBOX", "tt:HITBOX_DESCRIPTION");
 	}
 
-	@Override
-	protected void onEnable() {
-		if (mc.getEntityRenderDispatcher() != null) mc.getEntityRenderDispatcher().setRenderHitboxes(true);
-	}
-
-	@Override
-	public void onTick() {
-		if (mc.getEntityRenderDispatcher() != null && !mc.getEntityRenderDispatcher().shouldRenderHitboxes()) {
-			mc.getEntityRenderDispatcher().setRenderHitboxes(true);
-		}
-	}
-
-	@Override
-	protected void onDisable() {
-		if (mc.getEntityRenderDispatcher() != null) mc.getEntityRenderDispatcher().setRenderHitboxes(false);
-	}
-
 	/** Replaces vanilla renderHitbox; matrices are already at the entity's render position. Port of 1.8.9 onRenderHitbox. */
 	public void render(MatrixStack matrices, VertexConsumerProvider provider, Entity entity, float tickDelta) {
-		if (entity instanceof ArmorStandEntity) {
+		if (entity instanceof ArmorStandEntity || alpha.getFloat() == 0F) {
 			return;
 		}
 		VertexConsumer lines = provider.getBuffer(HitboxRenderLayers.lines(lineWidth.getFloat()));
@@ -75,7 +58,7 @@ public final class HitBoxModule extends Module {
 			Matrix4f pos = matrices.peek().getPositionMatrix();
 			Matrix3f normal = matrices.peek().getNormalMatrix();
 			float nx = (float) look.x, ny = (float) look.y, nz = (float) look.z;
-			lines.vertex(pos, 0F, eye, 0F).color(0, 0, 255, 255).normal(normal, nx, ny, nz).next();
+			lines.vertex(pos, 0F, eye, 0F).color(0, 0, 255, (int) (a * 255)).normal(normal, nx, ny, nz).next();
 			lines.vertex(pos, nx * 2F, eye + ny * 2F, nz * 2F).color(0, 0, 255, (int) (a * 255)).normal(normal, nx, ny, nz).next();
 		}
 	}

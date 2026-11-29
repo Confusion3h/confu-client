@@ -269,6 +269,11 @@ public class ModuleCategory extends Category {
 					textBox.setHeight(16);
 				}
 
+				if(s.comp instanceof me.eldodebug.soar.ui.comp.impl.CompImageSelect) {
+					s.comp.setX(this.getX() + offsetX + 181);
+					s.comp.setY(this.getY() + offsetY + 11 + s.openAnimation.getValue());
+				}
+
 				if(s.comp instanceof CompColorPicker) {
 					CompColorPicker picker = (CompColorPicker) s.comp;
 					picker.setX(this.getX() + offsetX + 98);
@@ -409,6 +414,16 @@ public class ModuleCategory extends Category {
 									keybind.setY(this.getY() + offsetY + 7);
 									
 									comps.add(new ModuleSetting(s, keybind));
+								}
+								
+								if(s instanceof me.eldodebug.soar.management.mods.settings.impl.ImageSetting) {
+									
+									me.eldodebug.soar.ui.comp.impl.CompImageSelect imageSelect = new me.eldodebug.soar.ui.comp.impl.CompImageSelect((me.eldodebug.soar.management.mods.settings.impl.ImageSetting) s);
+									
+									imageSelect.setX(this.getX() + offsetX + 181);
+									imageSelect.setY(this.getY() + offsetY + 11);
+									
+									comps.add(new ModuleSetting(s, imageSelect));
 								}
 								
 								if(s instanceof TextSetting) {

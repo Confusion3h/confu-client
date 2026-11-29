@@ -6,7 +6,7 @@ import me.eldodebug.confu.module.Category;
 import me.eldodebug.confu.module.Module;
 import me.eldodebug.confu.module.setting.KeybindSetting;
 
-/** 1.8.9 HypixelQuickPlayMod: keybind opens /play menu command. */
+/** 1.8.9 HypixelQuickPlayMod: the keybind opens the Soar quick play menu (games, then modes). */
 public final class HypixelQuickPlayModule extends Module {
 
 	private final KeybindSetting bind = keybind(GLFW.GLFW_KEY_H);
@@ -17,8 +17,8 @@ public final class HypixelQuickPlayModule extends Module {
 
 	@Override
 	public void onTick() {
-		if (mc.player != null && keyPressed()) {
-			mc.player.networkHandler.sendChatCommand("play");
+		if (mc.player != null && mc.currentScreen == null && keyPressed()) {
+			mc.setScreen(new me.eldodebug.soar.gui.GuiQuickPlay());
 		}
 	}
 }

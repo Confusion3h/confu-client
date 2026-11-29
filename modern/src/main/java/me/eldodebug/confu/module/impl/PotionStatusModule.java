@@ -87,7 +87,7 @@ public final class PotionStatusModule extends NvgHudModule {
 		if (potions.isEmpty()) {
 			return;
 		}
-		int ySize = compact.enabled() ? 22 : 23;
+		int ySize = compact.enabled() ? 16 : 23; // rows match the text spacing (1.8.9 used 22 here and the icons drifted)
 		int offsetY = 16;
 		MatrixStack m = context.getMatrices();
 		m.push();

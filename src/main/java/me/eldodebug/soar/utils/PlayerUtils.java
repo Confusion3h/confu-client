@@ -69,6 +69,9 @@ public class PlayerUtils {
 	}
 	
 	public static float getSpeed() {
+		if (mc.thePlayer == null) {
+			return 0;
+		}
 		
 		double distTraveledLastTickX = mc.thePlayer.posX - mc.thePlayer.prevPosX;
 		double distTraveledLastTickZ = mc.thePlayer.posZ - mc.thePlayer.prevPosZ;

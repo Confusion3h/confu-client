@@ -1,20 +1,20 @@
 package me.eldodebug.soar.management.event.impl;
 
 import me.eldodebug.soar.management.event.Event;
-import net.minecraft.client.network.NetworkPlayerInfo;
+import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.util.ResourceLocation;
 
 public class EventLocationSkin extends Event {
 	
-	private NetworkPlayerInfo playerInfo;
+	private final AbstractClientPlayer player;
 	private ResourceLocation skin;
 
-	public EventLocationSkin(NetworkPlayerInfo playerInfo) {
-		this.playerInfo = playerInfo;
+	public EventLocationSkin(AbstractClientPlayer player) {
+		this.player = player;
 	}
 	
-	public NetworkPlayerInfo getPlayerInfo() {
-		return playerInfo;
+	public AbstractClientPlayer getPlayer() {
+		return player;
 	}
 
 	public ResourceLocation getSkin() {

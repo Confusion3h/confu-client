@@ -49,7 +49,7 @@ public abstract class Pipe {
 
                 JsonObject handshakeJson = new JsonObject();
                 handshakeJson.addProperty("v", VERSION);
-                handshakeJson.addProperty("client_id", Long.toString(clientId));
+                handshakeJson.addProperty("client_id", Long.toUnsignedString(clientId));
                 pipe.send(Packet.OpCode.HANDSHAKE, handshakeJson, null);
 
                 Packet p = pipe.read();

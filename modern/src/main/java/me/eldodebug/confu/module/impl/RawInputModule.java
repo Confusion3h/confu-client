@@ -19,7 +19,7 @@ public final class RawInputModule extends Module {
 
 	@Override
 	protected void onDisable() {
-		apply(false);
+		apply(mc.options.getRawMouseInput().getValue());
 	}
 
 	@Override

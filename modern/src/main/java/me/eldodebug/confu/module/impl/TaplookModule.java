@@ -14,7 +14,6 @@ public final class TaplookModule extends Module {
 	private final ComboSetting mode = combo("perspective", "tt:PERSPECTIVE", "front", "front", "behind");
 	private final KeybindSetting bind = keybind(GLFW.GLFW_KEY_P);
 	private boolean active;
-	private Perspective prev;
 
 	public TaplookModule() {
 		super("taplook", Category.PLAYER, "tt:TAPLOOK", "tt:TAPLOOK_DESCRIPTION");
@@ -37,8 +36,7 @@ public final class TaplookModule extends Module {
 
 	private void start() {
 		active = true;
-		prev = mc.options.getPerspective();
-		mc.options.setPerspective(mode.get().equals("front") ? Perspective.THIRD_PERSON_FRONT : Perspective.THIRD_PERSON_BACK);
+		PerspectiveOverride.push(this, mode.get().equals("front") ? Perspective.THIRD_PERSON_FRONT : Perspective.THIRD_PERSON_BACK);
 	}
 
 	private void stop() {
@@ -46,8 +44,6 @@ public final class TaplookModule extends Module {
 			return;
 		}
 		active = false;
-		if (prev != null) {
-			mc.options.setPerspective(prev);
-		}
+		PerspectiveOverride.pop(this);
 	}
 }

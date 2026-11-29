@@ -29,7 +29,10 @@ public final class CalendarModule extends NvgHudModule {
 		int maxDay = calendar.getActualMaximum(Calendar.DAY_OF_MONTH);
 		Calendar firstDayCalendar = (Calendar) calendar.clone();
 		firstDayCalendar.set(year, month, 1);
-		int height = 97;
+		int leading = firstDayCalendar.get(Calendar.DAY_OF_WEEK) - 1;
+		int rows = (leading + maxDay + 6) / 7;
+		// The background must be sized for six-week months before the grid is drawn.
+		int height = rows > 5 ? 110 : 97;
 		this.drawBackground(100, height);
 		this.drawText(monthName(month) + " " + year, 6, 6, 11, getHudFont(2));
 		for (String s : dayOfWeek) {
@@ -53,7 +56,6 @@ public final class CalendarModule extends NvgHudModule {
 			}
 			index++;
 		}
-		height = weekIndex < 5 ? 97 : 110;
 		this.setWidth(100);
 		this.setHeight(height);
 	}

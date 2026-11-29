@@ -71,7 +71,7 @@ public abstract class ChatHudMixin {
 	@Unique
 	private int confu$lineBeingDrawn;
 	@Unique
-	private String confu$compactText = "";
+	private Text confu$compactText;
 	@Unique
 	private int confu$compactCount;
 
@@ -129,16 +129,19 @@ public abstract class ChatHudMixin {
 			minemen = ConfuClient.get().modules().get(MinemenModule.class);
 		} catch (RuntimeException ignored) {
 		}
-		if (minemen != null && minemen.autoPlay() && ChatUtil.hasClickCommand(message, "/requeue") && client.player != null) {
+		if (minemen != null && minemen.autoPlay() && ChatUtil.hasClickCommand(message, "/requeue") && client.player != null
+				&& client.getCurrentServerEntry() != null && client.getCurrentServerEntry().address != null
+				&& client.getCurrentServerEntry().address.toLowerCase(java.util.Locale.ROOT).contains("minemen")) {
 			client.player.networkHandler.sendChatCommand("requeue");
 		}
 
 		if (mod == null || !mod.compact()) {
-			confu$compactText = "";
+			confu$compactText = null;
 			return;
 		}
 
-		String raw = message.getString();
+		// Text equality includes style (click/hover events), so same-looking lines with different actions stay separate.
+		Text raw = message;
 		if (raw.equals(confu$compactText)) {
 			confu$compactCount++;
 			if (!messages.isEmpty()) {

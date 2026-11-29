@@ -6,6 +6,8 @@ import me.eldodebug.confu.util.ConfuCommands;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.damage.DamageSource;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import net.minecraft.network.packet.s2c.play.EntityPositionS2CPacket;
 import net.minecraft.network.packet.s2c.play.EntityS2CPacket;
 import net.minecraft.network.packet.s2c.play.EntityStatusS2CPacket;
@@ -38,13 +40,20 @@ public abstract class ClientPlayNetworkHandlerMixin {
 
 	@Inject(method = "onEntityStatus", at = @At("RETURN"))
 	private void confu$damage(EntityStatusS2CPacket packet, CallbackInfo ci) {
-		if (world == null || packet.getStatus() != 2) {
+		if (world == null || packet.getStatus() != 3) {
 			return;
 		}
 		Entity entity = packet.getEntity(world);
 		if (entity != null) {
-			CombatHooks.fireDamage(entity);
+			CombatHooks.fireDeath(entity);
 		}
+	}
+
+	@Redirect(method = "onEntityDamage", at = @At(value = "INVOKE",
+			target = "Lnet/minecraft/entity/Entity;onDamaged(Lnet/minecraft/entity/damage/DamageSource;)V"))
+	private void confu$damagePacket(Entity entity, DamageSource source) {
+		entity.onDamaged(source);
+		CombatHooks.fireDamage(entity, source);
 	}
 
 	@Inject(method = "onEntity", at = @At("RETURN"))

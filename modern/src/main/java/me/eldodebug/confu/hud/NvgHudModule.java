@@ -141,6 +141,14 @@ public abstract class NvgHudModule extends HudModule {
 		nvg().scale(x + (addX * s), y + (addY * s), width * s, height * s, nvgScale);
 	}
 
+	public void drawRoundedImage(java.io.File file, float addX, float addY, float width, float height, float radius, float alpha) {
+		nvg().drawRoundedImage(file, x + (addX * s), y + (addY * s), width * s, height * s, radius * s, alpha);
+	}
+
+	public void drawShadow(float addX, float addY, float width, float height, float radius) {
+		nvg().drawShadow(x + (addX * s), y + (addY * s), width * s, height * s, radius * s);
+	}
+
 	public void drawRect(float addX, float addY, float width, float height, Color color) {
 		nvg().drawRect(x + (addX * s), y + (addY * s), width * s, height * s, color);
 	}

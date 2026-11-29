@@ -6,7 +6,12 @@ import me.eldodebug.soar.management.language.TranslateText;
 import me.eldodebug.soar.management.mods.Mod;
 import me.eldodebug.soar.management.mods.ModCategory;
 import me.eldodebug.soar.management.mods.settings.impl.BooleanSetting;
+import me.eldodebug.soar.utils.ServerUtils;
+import net.minecraft.client.network.NetHandlerPlayClient;
+import net.minecraft.event.ClickEvent;
+import net.minecraft.network.NetworkManager;
 import net.minecraft.network.play.server.S02PacketChat;
+import net.minecraft.util.IChatComponent;
 
 public class MinemenMod extends Mod {
 
@@ -18,14 +23,24 @@ public class MinemenMod extends Mod {
 
 	@EventTarget
 	public void onReceivePacket(EventReceivePacket event) {
-		
-		if(autoPlaySetting.isToggled() && event.getPacket() instanceof S02PacketChat) {
-			
-			S02PacketChat chatPacket = (S02PacketChat) event.getPacket();
-			String raw = chatPacket.getChatComponent().toString();
-			
-			if (raw.contains("clickEvent=ClickEvent{action=RUN_COMMAND, value='/requeue")) {
-				mc.thePlayer.sendChatMessage("/requeue");
+		if (!autoPlaySetting.isToggled() || !ServerUtils.isMinemen() || !(event.getPacket() instanceof S02PacketChat)) {
+			return;
+		}
+		S02PacketChat packet = (S02PacketChat) event.getPacket();
+		for (IChatComponent part : packet.getChatComponent()) {
+			ClickEvent click = part.getChatStyle().getChatClickEvent();
+			if (click != null && click.getAction() == ClickEvent.Action.RUN_COMMAND
+					&& (click.getValue().equals("/requeue") || click.getValue().startsWith("/requeue "))) {
+				NetworkManager connection = event.getConnection();
+				mc.addScheduledTask(() -> {
+					NetHandlerPlayClient handler = mc.getNetHandler();
+					if (isToggled() && autoPlaySetting.isToggled() && ServerUtils.isMinemen()
+							&& handler != null && handler.getNetworkManager() == connection && connection.isChannelOpen()
+							&& mc.thePlayer != null) {
+						mc.thePlayer.sendChatMessage("/requeue");
+					}
+				});
+				return;
 			}
 		}
 	}

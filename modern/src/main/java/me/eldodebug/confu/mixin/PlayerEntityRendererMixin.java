@@ -48,29 +48,6 @@ public abstract class PlayerEntityRendererMixin {
 		model.confu$setFemaleGender(false, false);
 	}
 
-	/** 1.8.9 MixinRenderPlayer.setModelProperties — beyond the LOD the vanilla second-skin layers are force-shown. */
-	@Inject(method = "setModelPose", at = @At("TAIL"))
-	private void confu$forceSecondSkinLayers(AbstractClientPlayerEntity player, CallbackInfo ci) {
-		Skin3DModule module = Skin3DModule.get();
-		MinecraftClient mc = MinecraftClient.getInstance();
-		if (module == null || !module.isEnabled() || mc.player == null) {
-			return;
-		}
-		if (mc.player.squaredDistanceTo(player) < module.renderDistanceLOD() * module.renderDistanceLOD()) {
-			return;
-		}
-		if (player.isSpectator()) {
-			return;
-		}
-		PlayerEntityModel<AbstractClientPlayerEntity> model = ((PlayerEntityRenderer) (Object) this).getModel();
-		model.hat.visible = true;
-		model.jacket.visible = true;
-		model.leftSleeve.visible = true;
-		model.rightSleeve.visible = true;
-		model.leftPants.visible = true;
-		model.rightPants.visible = true;
-	}
-
 	@Inject(method = "renderRightArm", at = @At("RETURN"))
 	private void confu$firstPersonRightArm(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, AbstractClientPlayerEntity player, CallbackInfo ci) {
 		confu$renderFirstPersonArm(matrices, vertexConsumers, light, player, 3);
@@ -81,7 +58,7 @@ public abstract class PlayerEntityRendererMixin {
 		confu$renderFirstPersonArm(matrices, vertexConsumers, light, player, 2);
 	}
 
-	/** 1.8.9 MixinRenderPlayer.renderFirstPersonArm — both arms posed by the right arm part. */
+	/** Follow the corresponding vanilla arm transform. */
 	private void confu$renderFirstPersonArm(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, AbstractClientPlayerEntity player, int layerId) {
 		Skin3DModule module = Skin3DModule.get();
 		if (module == null || !module.isEnabled()) {
@@ -95,12 +72,13 @@ public abstract class PlayerEntityRendererMixin {
 		}
 
 		matrices.push();
-		model.rightArm.rotate(matrices);
+		(layerId == 2 ? model.leftArm : model.rightArm).rotate(matrices);
 		float pixelScaling = 0.0625F * module.baseVoxelSize();
 		matrices.scale(pixelScaling, pixelScaling, pixelScaling);
 
 		SkinModelPart part = layers.body[layerId];
-		part.x = (thinArms ? -0.499F : -0.998F) * 16.0F;
+		// Same offsets as the third-person feature: the left sleeve sits on +x, the right (mirrored) on -x.
+		part.x = (thinArms ? 0.499F : 0.998F) * 16.0F * (layerId == 2 ? 1 : -1);
 		part.render(matrices, vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(player.getSkinTexture())), light, OverlayTexture.DEFAULT_UV);
 		matrices.pop();
 	}

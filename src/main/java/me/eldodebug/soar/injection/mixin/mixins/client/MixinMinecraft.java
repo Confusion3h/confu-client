@@ -20,6 +20,8 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import me.eldodebug.soar.Glide;
+import me.eldodebug.soar.debug.SelfTest;
+import me.eldodebug.soar.gui.CarpyyWelcomeScreen;
 import me.eldodebug.soar.gui.EscapeLatch;
 import me.eldodebug.soar.gui.GuiSplashScreen;
 import me.eldodebug.soar.injection.interfaces.IMixinEntityLivingBase;
@@ -232,6 +234,8 @@ public abstract class MixinMinecraft implements IMixinMinecraft {
     private void onTick(final CallbackInfo ci) {
     	EscapeLatch.swallow = false;
     	new EventTick().call();
+        SelfTest.tick((Minecraft) (Object) this);
+        CarpyyWelcomeScreen.showWhenReady();
     }
     
     @Inject(method = "sendClickBlockToController", at = @At("HEAD"))

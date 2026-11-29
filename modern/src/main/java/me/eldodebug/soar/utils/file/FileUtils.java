@@ -94,10 +94,14 @@ public class FileUtils {
     
 	/** 1.20.1 runs AWT headless, so use LWJGL's native tinyfd dialog instead of JFileChooser. */
 	public static File selectImageFile() {
+		return selectImageFile("Select cape PNG");
+	}
+
+	public static File selectImageFile(String title) {
 		try (org.lwjgl.system.MemoryStack stack = org.lwjgl.system.MemoryStack.stackPush()) {
 			org.lwjgl.PointerBuffer filters = stack.mallocPointer(1);
 			filters.put(stack.UTF8("*.png")).flip();
-			String path = org.lwjgl.util.tinyfd.TinyFileDialogs.tinyfd_openFileDialog("Select cape PNG", null, filters, "PNG image", false);
+			String path = org.lwjgl.util.tinyfd.TinyFileDialogs.tinyfd_openFileDialog(title, null, filters, "PNG image", false);
 			return path == null ? null : new File(path);
 		}
 	}

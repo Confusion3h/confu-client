@@ -30,8 +30,8 @@ public class WeatherChangerMod extends Mod {
 		return instance;
 	}
 
-	public ComboSetting getWeatherSetting() {
-		return weatherSetting;
+	public TranslateText getWeather() {
+		return weatherSetting.getOption().getTranslate();
 	}
 
 	public NumberSetting getRainStrength() {

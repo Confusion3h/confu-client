@@ -35,7 +35,7 @@ public class NameDisplayMod extends SimpleHUDMod {
 			prefix = "Ign";
 		}
 		
-		return prefix + ": " + mc.thePlayer.getGameProfile().getName();
+		return prefix + ": " + mc.getSession().getUsername();
 	}
 	
 	@Override

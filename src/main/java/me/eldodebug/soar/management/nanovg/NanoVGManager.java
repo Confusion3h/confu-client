@@ -77,17 +77,22 @@ public class NanoVGManager {
     	ScaledResolution sr = new ScaledResolution(mc);
     	
         GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
-        NanoVG.nvgBeginFrame(nvg, mc.displayWidth, mc.displayHeight, 1);
-        
-        if(scale) {
-        	NanoVG.nvgScale(nvg, sr.getScaleFactor(), sr.getScaleFactor());
+        try {
+            NanoVG.nvgBeginFrame(nvg, mc.displayWidth, mc.displayHeight, 1);
+            try {
+                if (scale) {
+                    NanoVG.nvgScale(nvg, sr.getScaleFactor(), sr.getScaleFactor());
+                }
+                task.run();
+                GL11.glDisable(GL11.GL_ALPHA_TEST);
+                NanoVG.nvgEndFrame(nvg);
+            } catch (Throwable error) {
+                NanoVG.nvgCancelFrame(nvg);
+                throw error;
+            }
+        } finally {
+            GL11.glPopAttrib();
         }
-        
-        task.run();
-
-        GL11.glDisable(GL11.GL_ALPHA_TEST);
-        NanoVG.nvgEndFrame(nvg);
-        GL11.glPopAttrib();
     }
     
     public void setupAndDraw(Runnable task) {

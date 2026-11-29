@@ -4,7 +4,6 @@ import java.util.List;
 
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -20,9 +19,8 @@ import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
 
 import me.eldodebug.soar.injection.interfaces.IMixinWorld;
 import me.eldodebug.soar.management.language.TranslateText;
+import me.eldodebug.soar.management.mods.impl.TimeChangerMod;
 import me.eldodebug.soar.management.mods.impl.WeatherChangerMod;
-import me.eldodebug.soar.management.mods.settings.impl.ComboSetting;
-import me.eldodebug.soar.management.mods.settings.impl.combo.Option;
 import me.eldodebug.soar.utils.EnumFacings;
 import net.minecraft.client.particle.EntityFX;
 import net.minecraft.entity.Entity;
@@ -52,34 +50,38 @@ public abstract class MixinWorld implements IMixinWorld {
 	@Shadow
 	protected abstract boolean isChunkLoaded(int x, int z, boolean allowEmpty);
 	
+    @Redirect(method = "getCelestialAngle", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/WorldProvider;calculateCelestialAngle(JF)F"))
+    private float clientCelestialAngle(WorldProvider provider, long time, float partialTicks) {
+        if (isRemote) {
+            TimeChangerMod mod = TimeChangerMod.getInstance();
+            if (mod != null && mod.isToggled()) {
+                time = (long) (mod.getTimeSetting().getValue() * 1000) + 18000;
+            }
+        }
+        return provider.calculateCelestialAngle(time, partialTicks);
+    }
+
     @Inject(method = "getRainStrength", at = @At("HEAD"), cancellable = true)
-    public void preGetRainStrength(float delta, CallbackInfoReturnable<Float> cir) {
-    	
-    	WeatherChangerMod mod = WeatherChangerMod.getInstance();
-    	ComboSetting setting = mod.getWeatherSetting();
-    	Option weather = setting.getOption();
-    	
-        if (mod.isToggled() && weather.getTranslate().equals(TranslateText.CLEAR)) {
-            cir.setReturnValue(0f);
-        } else if (mod.isToggled()) {
-            cir.setReturnValue(mod.getRainStrength().getValueFloat());
+    private void clientRainStrength(float partialTicks, CallbackInfoReturnable<Float> cir) {
+        if (isRemote) {
+            WeatherChangerMod mod = WeatherChangerMod.getInstance();
+            if (mod != null && mod.isToggled()) {
+                cir.setReturnValue(mod.getWeather() == TranslateText.CLEAR ? 0f : mod.getRainStrength().getValueFloat());
+            }
         }
     }
 
     @Inject(method = "getThunderStrength", at = @At("HEAD"), cancellable = true)
-    public void preGgetThunderStrength(float delta, CallbackInfoReturnable<Float> cir) {
-    	
-    	WeatherChangerMod mod = WeatherChangerMod.getInstance();
-    	ComboSetting setting = mod.getWeatherSetting();
-    	Option weather = setting.getOption();
-    	
-        if (mod.isToggled() && !weather.getTranslate().equals(TranslateText.STORM)) {
-            cir.setReturnValue(0f);
-        } else if (mod.isToggled()) {
-            cir.setReturnValue(mod.getThunderStrength().getValueFloat());
+    private void clientThunderStrength(float partialTicks, CallbackInfoReturnable<Float> cir) {
+        if (isRemote) {
+            WeatherChangerMod mod = WeatherChangerMod.getInstance();
+            if (mod != null && mod.isToggled()) {
+                cir.setReturnValue(mod.getWeather() == TranslateText.STORM ? mod.getThunderStrength().getValueFloat() : 0f);
+            }
         }
     }
-    
+
 	@Override
 	public boolean isLoaded(int x, int z, boolean allowEmpty) {
 		return isChunkLoaded(x, z, allowEmpty);

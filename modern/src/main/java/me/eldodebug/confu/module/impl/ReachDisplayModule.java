@@ -16,19 +16,38 @@ public final class ReachDisplayModule extends SimpleNvgHudModule {
 	private final DecimalFormat df = new DecimalFormat("0.##");
 	private double distance;
 	private long hitTime = -1;
+	private net.minecraft.entity.Entity pendingTarget;
+	private double pendingDistance;
+	private long pendingTime;
 
 	public ReachDisplayModule() {
 		super("reach_display", "tt:REACH_DISPLAY", "tt:REACH_DISPLAY_DESCRIPTION", 0.15F, 0.02F);
-		CombatHooks.onDamage(entity -> {
+		CombatHooks.onAttack(entity -> {
 			if (!isEnabled() || mc.player == null) {
 				return;
 			}
 			HitResult hit = mc.crosshairTarget;
 			if (hit instanceof EntityHitResult ehr && ehr.getEntity() == entity && ehr.getPos() != null) {
-				distance = ehr.getPos().distanceTo(mc.player.getEyePos());
-				hitTime = System.currentTimeMillis();
+				pendingTarget = entity;
+				pendingDistance = ehr.getPos().distanceTo(mc.player.getEyePos());
+				pendingTime = System.currentTimeMillis();
 			}
 		});
+		CombatHooks.onDamage((entity, source) -> {
+			long now = System.currentTimeMillis();
+			if (isEnabled() && entity == pendingTarget && source.getAttacker() == mc.player && now - pendingTime <= 2000) {
+				distance = pendingDistance;
+				hitTime = now;
+				pendingTarget = null;
+			}
+		});
+	}
+
+	@Override
+	protected void onDisable() {
+		pendingTarget = null;
+		hitTime = -1;
+		distance = 0;
 	}
 
 	@Override

@@ -16,6 +16,18 @@ public abstract class Setting<T> {
 		this.value = defaultValue;
 	}
 
+	private boolean persistent = true;
+
+	/** Action-style settings (buttons) are never saved, so a stale "pressed" value cannot fire again on load. */
+	public Setting<T> notPersistent() {
+		persistent = false;
+		return this;
+	}
+
+	public boolean persistent() {
+		return persistent;
+	}
+
 	public String key() {
 		return key;
 	}

@@ -10,7 +10,7 @@ import me.eldodebug.confu.util.Sound;
 /** 1.8.9 MotionBlurMod: shader trail or the legacy glAccum accumulation blur. */
 public final class MotionBlurModule extends Module {
 
-	private final ComboSetting type = combo("type", "tt:TYPE", "SHADER", "ACCUM", "SHADER");
+	// 1.8.9 also offered "Accumulation"; a core profile has no accumulation buffer, so only the shader mode exists.
 	private final NumberSetting amount = number("amount", "tt:AMOUNT", 0.5, 0.1, 0.9, 0.05);
 
 	private PostEffect effect;
@@ -25,7 +25,7 @@ public final class MotionBlurModule extends Module {
 	}
 
 	public boolean isShaderMode() {
-		return "SHADER".equals(type.get());
+		return true;
 	}
 
 	public void renderShader() {
@@ -59,7 +59,7 @@ public final class MotionBlurModule extends Module {
 	}
 
 	public void onUpdateDisplay() {
-		if (!"ACCUM".equals(type.get())) {
+		if (true) {
 			return;
 		}
 

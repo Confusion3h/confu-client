@@ -1,93 +1,126 @@
 package me.eldodebug.soar.management.mods.impl.asyncscreenshot;
 
+import java.awt.Toolkit;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 
 import javax.imageio.ImageIO;
 
-import me.eldodebug.soar.Glide;
-import me.eldodebug.soar.management.mods.impl.AsyncScreenshotMod;
+import me.eldodebug.soar.logger.GlideLogger;
+import me.eldodebug.soar.utils.transferable.FileTransferable;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.TextureUtil;
 import net.minecraft.event.ClickEvent;
 import net.minecraft.util.ChatComponentText;
+import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.ChatStyle;
 import net.minecraft.util.EnumChatFormatting;
 
-public class AsyncScreenshots extends Thread {
+public class AsyncScreenshots implements Runnable {
 
-	private Minecraft mc = Minecraft.getMinecraft();
-	
-    private static BufferedImage image;
-    private static File screenshot;
-    private final int width, height;
-    private final int[] pixelValues;
-    
-    public AsyncScreenshots(int width, int height, int[] pixelValues) {
+    private final File directory;
+    private final int width, height, imageWidth, imageHeight;
+    private final int[] pixels;
+    private final boolean showMessage, copyToClipboard;
+
+    public AsyncScreenshots(File directory, int width, int height, int imageWidth, int imageHeight, int[] pixels,
+                            boolean showMessage, boolean copyToClipboard) {
+        this.directory = directory;
         this.width = width;
         this.height = height;
-        this.pixelValues = pixelValues;
+        this.imageWidth = imageWidth;
+        this.imageHeight = imageHeight;
+        this.pixels = pixels;
+        this.showMessage = showMessage;
+        this.copyToClipboard = copyToClipboard;
     }
-    
-	@Override
-	public void run() {
-		
-        processPixelValues(pixelValues, width, height);
-        screenshot = getTimestampedPNGFileForDirectory();
-        
+
+    @Override
+    public void run() {
+        Minecraft mc = Minecraft.getMinecraft();
         try {
-            image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-            image.setRGB(0, 0, width, height, pixelValues, 0, width);
-            ImageIO.write(image, "png", screenshot);
-
-            if(AsyncScreenshotMod.getInstance().getMessageSetting().isToggled()) {
-            	mc.ingameGUI.getChatGUI().printChatMessage(new ChatComponentText(EnumChatFormatting.UNDERLINE + "Saved screenshot" + EnumChatFormatting.RESET + " ")
-            			.appendSibling(new ChatComponentText("[Open] ").setChatStyle(new ChatStyle().setColor(EnumChatFormatting.GOLD).setChatClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, ".soarcmd screenshot open " + screenshot.getName())))
-            					.appendSibling(new ChatComponentText("[Copy] ").setChatStyle(new ChatStyle().setColor(EnumChatFormatting.BLUE).setChatClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, ".soarcmd screenshot copy " + screenshot.getName())))
-            							.appendSibling(new ChatComponentText("[Delete]").setChatStyle(new ChatStyle().setColor(EnumChatFormatting.RED).setChatClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, ".soarcmd screenshot del " + screenshot.getName())))))));
-            }
-            
-        	if(AsyncScreenshotMod.getInstance().getClipboardSetting().isToggled()) {
-        		mc.thePlayer.sendChatMessage(".soarcmd screenshot copy " + screenshot.getName());
-        	}
-        } catch (Exception e) {}
-	}
-	
-    private void processPixelValues(int[] pixels, int displayWidth, int displayHeight) {
-        final int[] xValues = new int[displayWidth];
-        for (int yValues = displayHeight >> 1, val = 0; val < yValues; ++val) {
-            System.arraycopy(pixels, val * displayWidth, xValues, 0, displayWidth);
-            System.arraycopy(
-                pixels,
-                (displayHeight - 1 - val) * displayWidth,
-                pixels,
-                val * displayWidth,
-                displayWidth
-            );
-            System.arraycopy(xValues, 0, pixels, (displayHeight - 1 - val) * displayWidth, displayWidth);
+            TextureUtil.processPixelValues(pixels, width, height);
+            BufferedImage image = new BufferedImage(imageWidth, imageHeight, BufferedImage.TYPE_INT_RGB);
+            image.setRGB(0, 0, imageWidth, imageHeight, pixels, (height - imageHeight) * width, width);
+            File screenshot = writeImage(image);
+            mc.addScheduledTask(() -> reportSuccess(mc, screenshot));
+        } catch (Exception e) {
+            GlideLogger.warn("Couldn't save screenshot: " + e);
+            mc.addScheduledTask(() -> mc.ingameGUI.getChatGUI().printChatMessage(
+                    new ChatComponentTranslation("screenshot.failure", e.getMessage())));
         }
     }
-    
-    public static File getTimestampedPNGFileForDirectory() {
-    	
-        String dateFormatting = new SimpleDateFormat("yyyy-MM-dd_HH.mm.ss").format(new Date());
-        int screenshotCount = 1;
-        File screenshot;
 
-        while (true) {
-            screenshot = new File(
-                Glide.getInstance().getFileManager().getScreenshotDir(),
-                dateFormatting + ((screenshotCount == 1) ? "" : ("_" + screenshotCount)) + ".png"
-            );
-            if (!screenshot.exists()) {
-                break;
+    private File writeImage(BufferedImage image) throws IOException {
+        Path temporary = Files.createTempFile(directory.toPath(), "capture-", ".tmp");
+        try {
+            if (!ImageIO.write(image, "png", temporary.toFile())) {
+                throw new IOException("No PNG image writer");
             }
-
-            ++screenshotCount;
+            File screenshot = reserveFile(directory);
+            try {
+                try {
+                    Files.move(temporary, screenshot.toPath(), StandardCopyOption.ATOMIC_MOVE,
+                            StandardCopyOption.REPLACE_EXISTING);
+                } catch (AtomicMoveNotSupportedException e) {
+                    // Keep the reserved filename occupied even on filesystems without atomic moves.
+                    synchronized (AsyncScreenshots.class) {
+                        try (OutputStream output = Files.newOutputStream(screenshot.toPath(), StandardOpenOption.WRITE)) {
+                            Files.copy(temporary, output);
+                        }
+                    }
+                }
+            } catch (IOException e) {
+                Files.deleteIfExists(screenshot.toPath());
+                throw e;
+            }
+            return screenshot;
+        } finally {
+            Files.deleteIfExists(temporary);
         }
-
-        return screenshot;
     }
 
+    private void reportSuccess(Minecraft mc, File screenshot) {
+        if (showMessage) {
+            mc.ingameGUI.getChatGUI().printChatMessage(new ChatComponentText(EnumChatFormatting.UNDERLINE
+                    + "Saved screenshot" + EnumChatFormatting.RESET + " ")
+                    .appendSibling(action("[Open] ", EnumChatFormatting.GOLD, "open", screenshot))
+                    .appendSibling(action("[Copy] ", EnumChatFormatting.BLUE, "copy", screenshot))
+                    .appendSibling(action("[Delete]", EnumChatFormatting.RED, "del", screenshot)));
+        }
+        if (copyToClipboard) {
+            try {
+                Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new FileTransferable(screenshot), null);
+            } catch (RuntimeException e) {
+                GlideLogger.warn("Couldn't copy screenshot: " + e);
+            }
+        }
+    }
+
+    private ChatComponentText action(String label, EnumChatFormatting color, String command, File screenshot) {
+        ChatComponentText text = new ChatComponentText(label);
+        text.setChatStyle(new ChatStyle().setColor(color).setChatClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,
+                ".soarcmd screenshot " + command + " " + screenshot.getName())));
+        return text;
+    }
+
+    public static File reserveFile(File directory) throws IOException {
+        String timestamp = new SimpleDateFormat("yyyy-MM-dd_HH.mm.ss").format(new Date());
+        for (int count = 1; ; count++) {
+            String suffix = count == 1 ? "" : "_" + count;
+            File candidate = new File(directory, timestamp + suffix + ".png");
+            if (candidate.createNewFile()) {
+                return candidate;
+            }
+        }
+    }
 }

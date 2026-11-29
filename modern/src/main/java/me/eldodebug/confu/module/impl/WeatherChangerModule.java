@@ -16,6 +16,17 @@ public final class WeatherChangerModule extends Module {
 		super("weather_changer", Category.WORLD, "tt:WEATHER_CHANGER", "tt:WEATHER_CHANGER_DESCRIPTION");
 	}
 
+	public net.minecraft.world.biome.Biome.Precipitation precipitation(net.minecraft.world.biome.Biome.Precipitation vanilla) {
+		if (!isEnabled()) {
+			return vanilla;
+		}
+		return switch (weather.get()) {
+			case "rain", "storm" -> net.minecraft.world.biome.Biome.Precipitation.RAIN;
+			case "snow" -> net.minecraft.world.biome.Biome.Precipitation.SNOW;
+			default -> net.minecraft.world.biome.Biome.Precipitation.NONE;
+		};
+	}
+
 	public float rain(float vanilla) {
 		if (!isEnabled()) {
 			return vanilla;

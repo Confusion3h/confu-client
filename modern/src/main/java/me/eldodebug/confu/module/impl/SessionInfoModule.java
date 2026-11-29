@@ -13,11 +13,11 @@ public final class SessionInfoModule extends NvgHudModule {
 
 	public SessionInfoModule() {
 		super("session_info", Category.HUD, "tt:SESSION_INFO", "tt:SESSION_INFO_DESCRIPTION", 0F, 0.70F);
-	}
-
-	@Override
-	protected void onEnable() {
-		startTime = System.currentTimeMillis();
+		me.eldodebug.confu.util.CombatHooks.onKill(entity -> {
+			if (entity instanceof net.minecraft.entity.player.PlayerEntity) {
+				onKill();
+			}
+		});
 	}
 
 	public void onJoinedServer() {

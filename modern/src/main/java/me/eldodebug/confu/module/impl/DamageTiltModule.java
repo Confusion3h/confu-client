@@ -3,10 +3,7 @@ package me.eldodebug.confu.module.impl;
 import me.eldodebug.confu.module.Category;
 import me.eldodebug.confu.module.Module;
 
-/**
- * 1.8.9 DamageTiltMod: restores directional hurt tilt from knockback.
- * On 1.20.1 vanilla already applies damage tilt; module kept for menu parity / future tweak.
- */
+/** 1.8.9 DamageTiltMod: derives directional hurt tilt from the incoming knockback. */
 public final class DamageTiltModule extends Module {
 
 	public DamageTiltModule() {

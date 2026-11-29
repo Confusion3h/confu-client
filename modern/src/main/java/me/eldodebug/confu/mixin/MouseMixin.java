@@ -22,7 +22,9 @@ public abstract class MouseMixin {
 	@Inject(method = "onMouseButton", at = @At("HEAD"))
 	private void confu$countClick(long window, int button, int action, int mods, CallbackInfo ci) {
 		// 1.8.9 counted in-game clicks only (EventClickMouse), not clicks on menus
-		if (action == 1 && net.minecraft.client.MinecraftClient.getInstance().currentScreen == null) {
+		net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
+		if (window == mc.getWindow().getHandle() && action == 1 && mc.currentScreen == null
+				&& mc.player != null && ConfuClient.get().modules().get(CpsModule.class).isEnabled()) {
 			CpsModule.click(button);
 		}
 	}

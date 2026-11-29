@@ -2,6 +2,8 @@ package me.eldodebug.soar.utils;
 
 import java.awt.Color;
 
+import org.lwjgl.opengl.GL11;
+
 import net.minecraft.client.renderer.GlStateManager;
 
 public class ColorUtils {
@@ -89,6 +91,11 @@ public class ColorUtils {
 		setColor(color, (float) (color >> 24 & 255) / 255.0F);
 	}
 	
+	/** For draws that preserve raw OpenGL state with glPushAttrib/glPopAttrib. */
+	public static void setRawColor(Color color, float alpha) {
+		GL11.glColor4f(color.getRed() / 255f, color.getGreen() / 255f, color.getBlue() / 255f, alpha);
+	}
+
 	public static void resetColor() {
 		GlStateManager.color(1F, 1F, 1F, 1F);
 	}

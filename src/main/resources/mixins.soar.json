@@ -102,8 +102,6 @@
     "world.MixinChunkCache",
     "world.MixinNodeProcessor",
     "world.MixinWorld",
-    "world.MixinWorldChunkManager",
-    "world.MixinWorldClient",
-    "world.MixinWorldInfo"
+    "world.MixinWorldClient"
   ]
   }

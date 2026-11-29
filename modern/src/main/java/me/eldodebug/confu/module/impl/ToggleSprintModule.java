@@ -3,7 +3,6 @@ package me.eldodebug.confu.module.impl;
 import me.eldodebug.confu.hud.SimpleNvgHudModule;
 import me.eldodebug.confu.module.setting.BooleanSetting;
 import me.eldodebug.confu.util.Keys;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 
 /** 1.8.9 ToggleSprintMod: tap sprint to toggle, hold for vanilla behaviour, optional HUD line. */
 public final class ToggleSprintModule extends SimpleNvgHudModule {
@@ -22,6 +21,7 @@ public final class ToggleSprintModule extends SimpleNvgHudModule {
 	private final BooleanSetting always = bool("always", "tt:ALWAYS", false);
 	private long startTime;
 	private boolean wasDown;
+	private net.minecraft.client.network.ClientPlayerEntity player;
 	private State state = State.WALK;
 
 	public ToggleSprintModule() {
@@ -29,9 +29,17 @@ public final class ToggleSprintModule extends SimpleNvgHudModule {
 	}
 
 	@Override
+	protected void onEnable() {
+		player = mc.player;
+		wasDown = Keys.isDown(mc.options.sprintKey);
+	}
+
+	@Override
 	protected void onDisable() {
 		state = State.WALK;
-		mc.options.sprintKey.setPressed(false);
+		mc.options.sprintKey.setPressed(mc.currentScreen == null && Keys.isDown(mc.options.sprintKey));
+		player = null;
+		wasDown = false;
 	}
 
 	@Override
@@ -41,11 +49,16 @@ public final class ToggleSprintModule extends SimpleNvgHudModule {
 
 	@Override
 	public void onTick() {
-		if (mc.player == null) {
+		boolean down = Keys.isDown(mc.options.sprintKey);
+		if (player != mc.player) {
+			onDisable();
+			player = mc.player;
+			wasDown = down;
+		}
+		if (player == null || mc.currentScreen != null) {
+			wasDown = down;
 			return;
 		}
-		int code = KeyBindingHelper.getBoundKeyOf(mc.options.sprintKey).getCode();
-		boolean down = mc.currentScreen == null && Keys.isDown(code);
 		if (!always.enabled() && mc.currentScreen == null) {
 			if (down) {
 				if (!wasDown) {
@@ -61,6 +74,7 @@ public final class ToggleSprintModule extends SimpleNvgHudModule {
 			}
 			wasDown = down;
 		}
+		wasDown = down;
 		boolean sprint = state == State.HELD || state == State.TOGGLED || always.enabled();
 		if (mc.currentScreen == null) {
 			mc.options.sprintKey.setPressed(sprint || down);

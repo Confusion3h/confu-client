@@ -58,6 +58,7 @@ public final class ReachCirclesModule extends Module {
 				.color(c.getRed(), c.getGreen(), c.getBlue(), 180).next();
 		}
 		tess.draw();
+		RenderSystem.lineWidth(1F);
 		RenderSystem.disableBlend();
 	}
 }

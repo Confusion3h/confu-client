@@ -31,6 +31,9 @@ public class ReachDisplayMod extends SimpleHUDMod {
 	
 	@EventTarget
 	public void onDamageEntity(EventDamageEntity event) {
+		if (mc.thePlayer == null) {
+			return;
+		}
 		if(mc.objectMouseOver != null && mc.objectMouseOver.hitVec != null && mc.objectMouseOver.typeOfHit == MovingObjectPosition.MovingObjectType.ENTITY) {
 			distance = mc.objectMouseOver.hitVec.distanceTo(mc.thePlayer.getPositionEyes(1.0F));
 			hitTime = System.currentTimeMillis();

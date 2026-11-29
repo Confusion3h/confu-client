@@ -74,6 +74,7 @@ public final class PlayerPredicatorModule extends Module {
 		if (mc.crosshairTarget instanceof EntityHitResult hit && hit.getEntity() != target) {
 			if (hit.getEntity() instanceof AbstractClientPlayerEntity player && isInTablist(player)) {
 				target = player;
+				realTargetPosition = new Position(player.getX(), player.getY(), player.getZ());
 				timer.reset();
 			}
 		} else if (mc.crosshairTarget == null && timer.delay(2500)) {
@@ -82,7 +83,7 @@ public final class PlayerPredicatorModule extends Module {
 		}
 
 		if (target != null) {
-			if (!target.isAlive() || !mc.player.isAlive()) {
+			if (target.getWorld() != mc.world || !target.isAlive() || !mc.player.isAlive()) {
 				target = null;
 			} else if (target.isInvisible() || target.distanceTo(mc.player) > 12) {
 				target = null;
@@ -124,7 +125,9 @@ public final class PlayerPredicatorModule extends Module {
 		if (mod == null || !mod.isEnabled() || mod.target == null) {
 			return;
 		}
-		mod.realTargetPosition = new Position(packet.getX(), packet.getY(), packet.getZ());
+		if (mod.target.getId() == packet.getId() && mod.target.getWorld() == mod.mc.world) {
+			mod.realTargetPosition = new Position(packet.getX(), packet.getY(), packet.getZ());
+		}
 	}
 
 	private static PlayerPredicatorModule instance() {

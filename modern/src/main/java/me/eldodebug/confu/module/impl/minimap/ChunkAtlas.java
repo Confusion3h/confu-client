@@ -234,7 +234,9 @@ public class ChunkAtlas implements Iterable<ChunkTile> {
 		ClientWorld world = MinecraftClient.getInstance().world;
 		int[] northHeights = new int[16];
 
-		Arrays.fill(northHeights, -1);
+		// 1.20.1 worlds go below y=0 (flat worlds sit at y=-61): heights are compared against the world bottom, not 0
+		int bottom = src.getBottomY();
+		Arrays.fill(northHeights, Integer.MIN_VALUE);
 
 		WorldChunk north = this.getLoadedChunk(src.getPos().x, src.getPos().z - 1);
 		if (north != null) {
@@ -256,13 +258,13 @@ public class ChunkAtlas implements Iterable<ChunkTile> {
 
 				if (northHeight > height) {
 					shade = 0;
-				} else if (northHeight >= 0 && northHeight < height) {
+				} else if (northHeight != Integer.MIN_VALUE && northHeight < height) {
 					shade = 2;
 				}
 
 				int depth = 0;
 				BlockPos.Mutable depthPos = pos.mutableCopy();
-				while (depthPos.getY() >= 0 && !state.isSolid()) {
+				while (depthPos.getY() > bottom && !state.isSolid()) {
 					depthPos.setY(depthPos.getY() - 1);
 					state = src.getBlockState(depthPos);
 					depth++;
@@ -280,7 +282,7 @@ public class ChunkAtlas implements Iterable<ChunkTile> {
 
 				int rgb;
 
-				if (height > 0) {
+				if (height >= bottom) {
 					MapColor.Brightness brightness = shade == 0 ? MapColor.Brightness.LOW
 							: shade == 2 ? MapColor.Brightness.HIGH : MapColor.Brightness.NORMAL;
 					rgb = color.getRenderColor(brightness) | 0xFF000000;

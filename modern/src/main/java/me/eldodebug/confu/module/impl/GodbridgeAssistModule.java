@@ -18,7 +18,9 @@ public final class GodbridgeAssistModule extends NvgHudModule {
 		// Classic godbridge targets ~78 pitch / diagonal yaw
 		boolean goodPitch = pitch > 75 && pitch < 82;
 		boolean goodYaw = Math.abs(Math.abs(yaw % 90) - 45) < 5;
-		String status = goodPitch && goodYaw ? "Ready" : "Adjust";
+		boolean holdingBlock = mc.player != null && mc.player.getMainHandStack().getItem() instanceof net.minecraft.item.BlockItem;
+		boolean onBlock = mc.crosshairTarget != null && mc.crosshairTarget.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK;
+		String status = goodPitch && goodYaw && holdingBlock && onBlock ? "Ready" : "Adjust";
 		this.drawBackground(70, 28);
 		this.drawText(status, 5.5F, 5.5F, 9, getHudFont(1));
 		this.drawText(String.format("%.0f / %.0f", yaw, pitch), 5.5F, 15.5F, 8, getHudFont(1));

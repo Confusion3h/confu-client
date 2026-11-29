@@ -23,6 +23,9 @@ public class PlayerListMod extends HUDMod {
 
 	@EventTarget
 	public void onRender2D(EventRender2D event) {
+		if (mc.getNetHandler() == null) {
+			return;
+		}
 		
 		NanoVGManager nvg = Glide.getInstance().getNanoVGManager();
 		

@@ -24,13 +24,12 @@ public abstract class Deadmau5FeatureRendererMixin {
 
 	@Inject(method = "render(Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;ILnet/minecraft/client/network/AbstractClientPlayerEntity;FFFFFF)V", at = @At("HEAD"), cancellable = true)
 	private void confu$ears(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, AbstractClientPlayerEntity player, float limbAngle, float limbDistance, float tickDelta, float animationProgress, float headYaw, float headPitch, CallbackInfo ci) {
-		ci.cancel();
-
 		EarsModule ears = ConfuClient.get().modules().get(EarsModule.class);
 		if (!ears.isEnabled() || player != MinecraftClient.getInstance().player || player.isInvisible()) {
 			return;
 		}
 
+		ci.cancel();
 		PlayerEntityModel<AbstractClientPlayerEntity> model = ((Deadmau5FeatureRenderer) (Object) this).getContextModel();
 		int overlay = LivingEntityRenderer.getOverlay(player, 0.0F);
 		float yaw = MathHelper.lerp(tickDelta, player.prevYaw, player.getYaw()) - MathHelper.lerp(tickDelta, player.prevBodyYaw, player.bodyYaw);

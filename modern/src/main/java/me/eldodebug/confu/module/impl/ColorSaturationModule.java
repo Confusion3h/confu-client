@@ -48,13 +48,11 @@ public final class ColorSaturationModule extends Module {
 			}
 			effect = new PostEffect("colorsaturation");
 			effect.ensure();
+			applyUniforms(hueValue, saturationValue, brightnessValue, contrastValue);
 		}
 
 		if (prevHue != hueValue || prevSaturation != saturationValue || prevBrightness != brightnessValue || prevContrast != contrastValue) {
-			effect.setUniform("hue", hueValue);
-			effect.setUniform("Contrast", contrastValue);
-			effect.setUniform("Brightness", brightnessValue);
-			effect.setUniform("Saturation", saturationValue);
+			applyUniforms(hueValue, saturationValue, brightnessValue, contrastValue);
 			prevHue = hueValue;
 			prevSaturation = saturationValue;
 			prevBrightness = brightnessValue;
@@ -62,6 +60,13 @@ public final class ColorSaturationModule extends Module {
 		}
 
 		effect.render(mc.getTickDelta());
+	}
+
+	private void applyUniforms(float hueValue, float saturationValue, float brightnessValue, float contrastValue) {
+		effect.setUniform("hue", hueValue);
+		effect.setUniform("Contrast", contrastValue);
+		effect.setUniform("Brightness", brightnessValue);
+		effect.setUniform("Saturation", saturationValue);
 	}
 
 	@Override

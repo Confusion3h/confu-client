@@ -33,8 +33,6 @@ public class InternalSettingsMod extends Mod {
 
 	private final BooleanSetting mcFontSetting = new BooleanSetting(TranslateText.MC_FONT, this, false);
 
-	private final NumberSetting volumeSetting = new NumberSetting(TranslateText.VOLUME, this, 0.8, 0, 1, false);
-
 	private final KeybindSetting modMenuKeybindSetting = new KeybindSetting(TranslateText.KEYBIND, this, Keyboard.KEY_RSHIFT);
 
 	private final TextSetting capeNameSetting = new TextSetting(TranslateText.CUSTOM_CAPE, this, "None");
@@ -68,8 +66,6 @@ public class InternalSettingsMod extends Mod {
 	public BooleanSetting getClickEffectsSetting(){return clickEffectsSetting;}
 
 	public BooleanSetting getSoundsUISetting(){return soundsUISetting;}
-
-	public NumberSetting getVolumeSetting() {return volumeSetting;}
 
 	public ComboSetting getModThemeSetting() {return modThemeSetting;}
 

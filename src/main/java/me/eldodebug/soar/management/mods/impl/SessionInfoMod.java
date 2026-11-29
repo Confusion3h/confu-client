@@ -74,7 +74,7 @@ public class SessionInfoMod extends HUDMod {
 	@EventTarget
 	public void onReceivePacket(EventReceivePacket event) {
 		
-        if (ServerUtils.isHypixel() && event.getPacket() instanceof S02PacketChat) {
+        if (mc.thePlayer != null && ServerUtils.isHypixel() && event.getPacket() instanceof S02PacketChat) {
         	
             S02PacketChat chatPacket = (S02PacketChat) event.getPacket();
             String chatMessage = chatPacket.getChatComponent().getUnformattedText();

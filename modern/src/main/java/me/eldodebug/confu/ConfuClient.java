@@ -1,6 +1,8 @@
 package me.eldodebug.confu;
 
 import me.eldodebug.confu.config.ConfuConfig;
+import me.eldodebug.confu.cosmetic.CosmeticRegistry;
+import me.eldodebug.soar.gui.CarpyyWelcomeScreen;
 import me.eldodebug.confu.lang.Lang;
 import me.eldodebug.confu.module.ModuleManager;
 import me.eldodebug.confu.module.impl.*;
@@ -201,9 +203,11 @@ public class ConfuClient implements ClientModInitializer {
 		// 1.8.9 GUI texts (TranslateText) follow the saved language from the first frame on
 		me.eldodebug.soar.Glide.getInstance().getLanguageManager();
 
+		CosmeticRegistry.register();
 		ClientTickEvents.END_CLIENT_TICK.register(this::onClientTick);
 		// 1.8.9 GlideHandler.onJoinServer: a profile with a server IP loads itself on join
 		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+			modules.get(SessionInfoModule.class).onJoinedServer();
 			net.minecraft.client.network.ServerInfo server = client.getCurrentServerEntry();
 			if (server == null) {
 				return;
@@ -221,12 +225,15 @@ public class ConfuClient implements ClientModInitializer {
 	}
 
 	private void onClientTick(MinecraftClient client) {
+		me.eldodebug.confu.debug.SelfTest.tick(client);
 		while (menuKey.wasPressed()) {
 			if (client.currentScreen == null) {
 				client.setScreen(me.eldodebug.soar.Glide.getInstance().getModMenu());
 			}
 		}
+		me.eldodebug.confu.util.CombatHooks.tick(client.world);
 		modules.tick();
+		CarpyyWelcomeScreen.showWhenReady();
 	}
 
 	public void saveConfig() {

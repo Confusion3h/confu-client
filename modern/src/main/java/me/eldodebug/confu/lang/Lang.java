@@ -24,11 +24,25 @@ public final class Lang {
 
 	public static String detectFromGame() {
 		try {
-			String code = MinecraftClient.getInstance().getLanguageManager().getLanguage();
-			return ITALIAN.equals(code) ? ITALIAN : ENGLISH;
-		} catch (RuntimeException e) {
-			return ENGLISH;
+			MinecraftClient mc = MinecraftClient.getInstance();
+			if (mc != null && mc.getLanguageManager() != null) {
+				return ITALIAN.equals(mc.getLanguageManager().getLanguage()) ? ITALIAN : ENGLISH;
+			}
+		} catch (RuntimeException ignored) {
 		}
+		// Mod init runs before the LanguageManager exists: read the saved game language, else the OS locale.
+		try {
+			java.nio.file.Path options = net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("options.txt");
+			if (java.nio.file.Files.exists(options)) {
+				for (String line : java.nio.file.Files.readAllLines(options)) {
+					if (line.startsWith("lang:")) {
+						return ITALIAN.equals(line.substring(5).trim()) ? ITALIAN : ENGLISH;
+					}
+				}
+			}
+		} catch (Exception ignored) {
+		}
+		return "it".equals(java.util.Locale.getDefault().getLanguage()) ? ITALIAN : ENGLISH;
 	}
 
 	public static void setLanguage(String code) {

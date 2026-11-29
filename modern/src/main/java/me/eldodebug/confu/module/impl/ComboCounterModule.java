@@ -11,34 +11,44 @@ public final class ComboCounterModule extends SimpleNvgHudModule {
 	private final BooleanSetting icon = bool("icon", "tt:ICON", true);
 	private long hitTime = -1;
 	private int combo;
-	private int possibleTarget = -1;
+	private net.minecraft.client.world.ClientWorld world;
 
 	public ComboCounterModule() {
 		super("combo_counter", "tt:COMBO_COUNTER", "tt:COMBO_COUNTER_DESCRIPTION", 0.15F, 0.34F);
-		CombatHooks.onAttack(entity -> {
-			if (isEnabled()) {
-				possibleTarget = entity.getId();
-			}
-		});
-		CombatHooks.onDamage(entity -> {
+		CombatHooks.onDamage((entity, source) -> {
 			if (!isEnabled() || mc.player == null) {
 				return;
 			}
-			if (entity.getId() == possibleTarget) {
-				combo++;
-				possibleTarget = -1;
-				hitTime = System.currentTimeMillis();
-			} else if (entity == mc.player) {
+			checkWorld();
+			if (entity == mc.player) {
 				combo = 0;
+			} else if (source.getAttacker() == mc.player && source.getSource() == mc.player
+					&& entity instanceof net.minecraft.entity.LivingEntity) {
+				combo++;
+				hitTime = System.currentTimeMillis();
 			}
 		});
 	}
 
 	@Override
 	public void onTick() {
+		checkWorld();
 		if (hitTime >= 0 && System.currentTimeMillis() - hitTime > 2000) {
 			combo = 0;
 		}
+	}
+
+	private void checkWorld() {
+		if (world != mc.world) {
+			world = mc.world;
+			onDisable();
+		}
+	}
+
+	@Override
+	protected void onDisable() {
+		combo = 0;
+		hitTime = -1;
 	}
 
 	@Override

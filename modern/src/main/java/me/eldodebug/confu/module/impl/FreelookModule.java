@@ -32,7 +32,6 @@ public final class FreelookModule extends Module {
 	private float freePitch;
 	private float renderYaw;
 	private float renderPitch;
-	private Perspective previousPerspective;
 	private long lastNanos;
 
 	public FreelookModule() {
@@ -82,16 +81,13 @@ public final class FreelookModule extends Module {
 			renderYaw = freeYaw;
 			renderPitch = freePitch;
 		}
-		previousPerspective = mc.options.getPerspective();
-		mc.options.setPerspective(Perspective.THIRD_PERSON_BACK);
+		PerspectiveOverride.push(this, Perspective.THIRD_PERSON_BACK);
 	}
 
 	private void stop() {
 		active = false;
 		transitioning = true;
-		if (previousPerspective != null) {
-			mc.options.setPerspective(previousPerspective);
-		}
+		PerspectiveOverride.pop(this);
 	}
 
 	/** Mouse input while freelook is engaged turns the free camera, not the character. */

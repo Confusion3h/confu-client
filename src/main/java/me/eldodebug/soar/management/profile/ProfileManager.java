@@ -34,6 +34,9 @@ import me.eldodebug.soar.utils.file.FileUtils;
 
 public class ProfileManager {
 
+	private static final String CARPYY_WELCOME_SEEN = "Carpyy Welcome Seen";
+	private boolean carpyyWelcomeSeen;
+
 	private CopyOnWriteArrayList<Profile> profiles = new CopyOnWriteArrayList<Profile>();
 	private BackgroundManager backgroundManager;
 	
@@ -112,6 +115,9 @@ public class ProfileManager {
 			profileData.addProperty("Server", serverIp);
 			
 			jsonObject.add("Profile Data", profileData);
+			if (carpyyWelcomeSeen && file.getName().equals("Default.json")) {
+				jsonObject.addProperty(CARPYY_WELCOME_SEEN, true);
+			}
 			
 			appJsonObject.addProperty("Accent Color", colorManager.getCurrentColor().getName());
 			appJsonObject.addProperty("Theme", colorManager.getTheme().getId());
@@ -220,6 +226,15 @@ public class ProfileManager {
 		save(new File(Glide.getInstance().getFileManager().getProfileDir(), "Default.json"), "", ProfileType.ALL, ProfileIcon.GRASS);
 	}
 	
+	public boolean hasSeenCarpyyWelcome() {
+		return carpyyWelcomeSeen;
+	}
+
+	public void markCarpyyWelcomeSeen() {
+		carpyyWelcomeSeen = true;
+		save();
+	}
+
 	public void load(File file) {
 		
 		Glide instance = Glide.getInstance();
@@ -235,6 +250,9 @@ public class ProfileManager {
 			
             Gson gson = new Gson();
             JsonObject jsonObject = gson.fromJson(reader, JsonObject.class);
+            if (file.getName().equals("Default.json")) {
+                carpyyWelcomeSeen = JsonUtils.getBooleanProperty(jsonObject, CARPYY_WELCOME_SEEN, false);
+            }
             JsonObject appJsonObject = JsonUtils.getObjectProperty(jsonObject, "Appearance");
 			JsonObject modJsonObject = JsonUtils.getObjectProperty(jsonObject, "Mods");
 			

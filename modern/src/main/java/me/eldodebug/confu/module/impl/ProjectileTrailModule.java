@@ -94,7 +94,8 @@ public final class ProjectileTrailModule extends Module {
 				return true;
 			}
 		} else if (entity instanceof ThrownEntity thrown && entity.age == 1
-				&& entity.squaredDistanceTo(mc.player) <= 11.0D && !throwables.contains(entity)) {
+				&& (thrown.getOwner() != null ? thrown.getOwner().equals(mc.player) : entity.squaredDistanceTo(mc.player) <= 11.0D)
+				&& !throwables.contains(entity)) {
 			throwables.add(thrown);
 			return true;
 		}

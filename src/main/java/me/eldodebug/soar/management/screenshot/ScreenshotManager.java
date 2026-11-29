@@ -14,6 +14,7 @@ import com.google.gson.JsonObject;
 
 import me.eldodebug.soar.Glide;
 import me.eldodebug.soar.management.file.FileManager;
+import me.eldodebug.soar.management.mods.impl.asyncscreenshot.AsyncScreenshots;
 import me.eldodebug.soar.utils.JsonUtils;
 import me.eldodebug.soar.utils.file.FileUtils;
 
@@ -113,17 +114,17 @@ public class ScreenshotManager {
 		
 		File screenshotDir = Glide.getInstance().getFileManager().getScreenshotDir();
 		
-		if(prevSize != screenshotDir.listFiles().length) {
-			
-			prevSize = screenshotDir.listFiles().length;
-			
-			for(File f : screenshotDir.listFiles()) {
-				
-				if(FileUtils.getExtension(f).equals("png")) {
-					if(!removeScreenshots.contains(f) && getScreenshotByFile(f) == null) {
-						screenshots.add(new Screenshot(f));
-						Glide.getInstance().getNanoVGManager().loadImage(f);
-					}
+		File[] captures;
+		synchronized (AsyncScreenshots.class) {
+			captures = screenshotDir.listFiles(file -> file.isFile() && file.length() > 0
+					&& FileUtils.getExtension(file).equals("png"));
+		}
+		if (captures != null && prevSize != captures.length) {
+			prevSize = captures.length;
+			for (File file : captures) {
+				if (!removeScreenshots.contains(file) && getScreenshotByFile(file) == null) {
+					screenshots.add(new Screenshot(file));
+					Glide.getInstance().getNanoVGManager().loadImage(file);
 				}
 			}
 		}

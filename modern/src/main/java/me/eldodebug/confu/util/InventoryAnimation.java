@@ -22,6 +22,11 @@ public final class InventoryAnimation {
 	public static void push(DrawContext context, Screen screen) {
 		InventoryModule mod = confu$inventory();
 		if (mod == null || !mod.animation()) {
+			State old = STATES.get(screen);
+			if (old != null) {
+				old.sx = old.sy = 1;
+				old.xmod = old.ymod = 0;
+			}
 			return;
 		}
 
@@ -51,10 +56,29 @@ public final class InventoryAnimation {
 		double xmod = screen.width / 2.0 - valueX / 2.0;
 		double ymod = screen.height / 2.0 - valueY / 2.0;
 
+		state.xmod = xmod;
+		state.ymod = ymod;
+		state.sx = valueX / screen.width;
+		state.sy = valueY / screen.height;
+
 		context.getMatrices().push();
 		context.getMatrices().translate(xmod, ymod, 0);
 		context.getMatrices().scale((float) (valueX / screen.width), (float) (valueY / screen.height), 1F);
 		depth++;
+	}
+
+	/**
+	 * Mouse position in the animated (scaled) inventory space. Slot hit-tests and hover run in
+	 * this space, so a click during the opening animation lands on the slot drawn under the cursor.
+	 */
+	public static double mapX(Screen screen, double mouseX) {
+		State state = STATES.get(screen);
+		return state == null || state.sx <= 0.001 ? mouseX : (mouseX - state.xmod) / state.sx;
+	}
+
+	public static double mapY(Screen screen, double mouseY) {
+		State state = STATES.get(screen);
+		return state == null || state.sy <= 0.001 ? mouseY : (mouseY - state.ymod) / state.sy;
 	}
 
 	public static void pop(DrawContext context) {
@@ -79,6 +103,7 @@ public final class InventoryAnimation {
 		private final SimpleAnimation y;
 		private EaseBackIn backInX;
 		private EaseBackIn backInY;
+		private double xmod, ymod, sx = 1, sy = 1;
 
 		private State(int width, int height) {
 			this.width = width;

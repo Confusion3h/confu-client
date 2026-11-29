@@ -24,7 +24,8 @@ public final class NameDisplayModule extends SimpleNvgHudModule {
 	public String getText() {
 		String p = prefix.get().equals("ign") ? "Ign" : "Name";
 		String name = mc.player == null ? "?" : mc.player.getGameProfile().getName();
-		return p + ": " + name;
+		NameProtectModule protect = NameProtectModule.get();
+		return p + ": " + (protect == null ? name : protect.protect(name));
 	}
 
 	@Override

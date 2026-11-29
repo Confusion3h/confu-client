@@ -11,7 +11,8 @@ import me.eldodebug.soar.management.language.TranslateText;
 import me.eldodebug.soar.management.mods.Mod;
 import me.eldodebug.soar.management.mods.ModCategory;
 import me.eldodebug.soar.management.mods.settings.impl.NumberSetting;
-import net.minecraft.client.gui.ScaledResolution;
+import me.eldodebug.soar.logger.GlideLogger;
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.shader.ShaderGroup;
 import net.minecraft.client.shader.ShaderUniform;
 import net.minecraft.util.ResourceLocation;
@@ -25,6 +26,7 @@ public class ColorSaturationMod extends Mod {
 	private float prevBrightness;
 	private float prevContrast;
 	private int prevWidth, prevHeight;
+	private boolean loadFailed;
 	
 	private NumberSetting hueSetting = new NumberSetting(TranslateText.HUE, this, 0, 0, 1.0, false);
 	private NumberSetting brightnessSetting = new NumberSetting(TranslateText.BRIGHTNESS, this, 0.5, 0, 1.0, false);
@@ -38,31 +40,31 @@ public class ColorSaturationMod extends Mod {
 	@EventTarget
 	public void onShader(EventShader event) {
 		
-		ScaledResolution sr = new ScaledResolution(mc);
+		if (loadFailed || mc.theWorld == null || !OpenGlHelper.areShadersSupported() || !OpenGlHelper.isFramebufferEnabled()) {
+			return;
+		}
 		
 		float hue = hueSetting.getValueFloat();
 		float saturation = saturationSetting.getValueFloat();
 		float brightness = brightnessSetting.getValueFloat();
 		float contrast = contrastSetting.getValueFloat();
 		
-		if(group == null || prevWidth != sr.getScaledWidth() || prevHeight != sr.getScaledHeight()) {
-			
-			prevWidth = sr.getScaledWidth();
-			prevHeight = sr.getScaledHeight();
-			
-			prevHue = hue;
-			prevSaturation = saturation;
-			prevBrightness = brightness;
-			prevContrast = contrast;
-			
+		if (group == null) {
 			try {
 				group = new ShaderGroup(mc.getTextureManager(), mc.getResourceManager(), mc.getFramebuffer(), colorsaturation);
-				group.createBindFramebuffers(mc.displayWidth, mc.displayHeight);
-			} catch(JsonSyntaxException | IOException error) {
-				error.printStackTrace();
+			} catch (JsonSyntaxException | IOException error) {
+				loadFailed = true;
+				GlideLogger.error("Could not load Color Saturation shader", error);
+				return;
 			}
+			prevHue = Float.NaN;
 		}
-		
+		if (prevWidth != mc.displayWidth || prevHeight != mc.displayHeight) {
+			prevWidth = mc.displayWidth;
+			prevHeight = mc.displayHeight;
+			group.createBindFramebuffers(prevWidth, prevHeight);
+		}
+
 		if(prevHue != hue || prevSaturation != saturation || prevBrightness != brightness || prevContrast != contrast) {
 			((IMixinShaderGroup) group).getListShaders().forEach((shader) -> {
 				
@@ -98,8 +100,13 @@ public class ColorSaturationMod extends Mod {
 	}
 	
 	@Override
-	public void onEnable() {
-		super.onEnable();
-		group = null;
+	public void onDisable() {
+		if (group != null) {
+			group.deleteShaderGroup();
+			group = null;
+		}
+		prevWidth = prevHeight = 0;
+		loadFailed = false;
+		super.onDisable();
 	}
 }

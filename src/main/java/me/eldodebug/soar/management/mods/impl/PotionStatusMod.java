@@ -2,11 +2,11 @@ package me.eldodebug.soar.management.mods.impl;
 
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 
 import me.eldodebug.soar.Glide;
 import me.eldodebug.soar.management.event.EventTarget;
 import me.eldodebug.soar.management.event.impl.EventRender2D;
-import me.eldodebug.soar.management.event.impl.EventUpdate;
 import me.eldodebug.soar.management.language.TranslateText;
 import me.eldodebug.soar.management.mods.HUDMod;
 import me.eldodebug.soar.management.mods.settings.impl.BooleanSetting;
@@ -25,29 +25,18 @@ public class PotionStatusMod extends HUDMod {
 	private int maxString, prevPotionCount;
 	
 	private BooleanSetting compactSetting = new BooleanSetting(TranslateText.COMPACT, this, false);
-	
-	private Collection<PotionEffect> potions;
-	
+
 	public PotionStatusMod() {
 		super(TranslateText.POTION_STATUS, TranslateText.POTION_STATUS_DESCRIPTION);
 	}
 
 	@EventTarget
-	public void onUpdate(EventUpdate event) {
-		
-		if(this.isEditing() || mc.thePlayer == null) {
-			potions = Arrays.asList(new PotionEffect(1, 0), new PotionEffect(10, 0));
-		}else {
-			potions = mc.thePlayer.getActivePotionEffects();
-		}
-	}
-	
-	@EventTarget
 	public void onRender2D(EventRender2D event) {
-		
+		Collection<PotionEffect> potions = isEditing() ? Arrays.asList(new PotionEffect(1, 0), new PotionEffect(10, 0))
+				: mc.thePlayer == null ? Collections.emptyList() : mc.thePlayer.getActivePotionEffects();
 		NanoVGManager nvg = Glide.getInstance().getNanoVGManager();
 		
-		nvg.setupAndDraw(() -> drawNanoVG(nvg));
+		nvg.setupAndDraw(() -> drawNanoVG(nvg, potions));
 		
 		if (!potions.isEmpty()) {
 			
@@ -79,7 +68,7 @@ public class PotionStatusMod extends HUDMod {
 		}
 	}
 	
-	private void drawNanoVG(NanoVGManager nvg) {
+	private void drawNanoVG(NanoVGManager nvg, Collection<PotionEffect> potions) {
 		
 		int ySize = compactSetting.isToggled() ? 16 : 23;
 		int offsetY = 16;

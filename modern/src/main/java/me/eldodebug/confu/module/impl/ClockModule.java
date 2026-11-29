@@ -19,7 +19,7 @@ public final class ClockModule extends SimpleNvgHudModule {
 
 	private final BooleanSetting icon = bool("icon", "tt:ICON", true);
 	private final ComboSetting mode = combo("design", "tt:DESIGN", "simple", "simple", "fancy");
-	private final DateFormat df = new SimpleDateFormat("HH:mm a", Locale.US);
+	private final DateFormat df = new SimpleDateFormat("hh:mm a", Locale.US);
 
 	public ClockModule() {
 		super("clock", "tt:CLOCK", "tt:CLOCK_DESCRIPTION", 0F, 0.34F);
