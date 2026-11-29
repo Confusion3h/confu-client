@@ -2,6 +2,7 @@ package me.eldodebug.soar.injection.mixin.mixins.render;
 
 import me.eldodebug.soar.utils.animation.simple.SimpleAnimation;
 import org.spongepowered.asm.mixin.Final;
+import org.lwjgl.opengl.GL11;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -27,8 +28,6 @@ import me.eldodebug.soar.management.mods.impl.MinimalViewBobbingMod;
 import me.eldodebug.soar.management.mods.impl.MoBendsMod;
 import me.eldodebug.soar.management.mods.impl.AnimationsMod;
 import me.eldodebug.soar.management.mods.impl.WeatherChangerMod;
-import me.eldodebug.soar.management.mods.settings.impl.ComboSetting;
-import me.eldodebug.soar.management.mods.settings.impl.combo.Option;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
@@ -37,6 +36,7 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraft.client.shader.ShaderGroup;
 import net.minecraft.entity.Entity;
+import net.minecraft.world.biome.WorldChunkManager;
 
 @Mixin(EntityRenderer.class)
 public abstract class MixinEntityRenderer {
@@ -151,12 +151,19 @@ public abstract class MixinEntityRenderer {
     @Redirect(method = "orientCamera", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;getEyeHeight()F"))
     public float modifyEyeHeight(Entity entity, float partialTicks) {
 		AnimationsMod mod = AnimationsMod.getInstance();
-		if(mod.getSmoothSneakSetting().isToggled()){
-			smooth.setAnimation(mod.isToggled() && mod.getSneakSetting().isToggled() ? previousHeight + (height - previousHeight) * partialTicks : entity.getEyeHeight(), mod.getSmoothSneakSpeedSetting()*10);
-			return smooth.getValue();
-		} else {
-			return mod.isToggled() && mod.getSneakSetting().isToggled() ? previousHeight + (height - previousHeight) * partialTicks : entity.getEyeHeight();
+		if (mod == null || !mod.isToggled() || !mod.getSneakSetting().isToggled()) {
+			float actualHeight = entity.getEyeHeight();
+			smooth.setValue(actualHeight);
+			return actualHeight;
 		}
+
+		float interpolatedHeight = previousHeight + (height - previousHeight) * partialTicks;
+		if (mod.getSmoothSneakSetting().isToggled()) {
+			smooth.setAnimation(interpolatedHeight, mod.getSmoothSneakSpeedSetting());
+			return smooth.getValue();
+		}
+		smooth.setValue(interpolatedHeight);
+		return interpolatedHeight;
 	}
     
     @Redirect(method = "setupCameraTransform", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/EntityRenderer;setupViewBobbing(F)V"))
@@ -175,6 +182,9 @@ public abstract class MixinEntityRenderer {
     public void preUpdateRenderer(CallbackInfo ci) {
     	
         Entity entity = mc.getRenderViewEntity();
+        if (entity == null) {
+            return;
+        }
         float nowEyeHeight = entity.getEyeHeight();
         
         previousHeight = height;
@@ -189,30 +199,42 @@ public abstract class MixinEntityRenderer {
     }
     
 	@Inject(method = "addRainParticles", at = @At("HEAD"), cancellable = true)
-	public void preAddRainParticles(CallbackInfo ci) {
-		
+	private void skipRainParticles(CallbackInfo ci) {
 		WeatherChangerMod mod = WeatherChangerMod.getInstance();
-		ComboSetting setting = mod.getWeatherSetting();
-		Option weather = setting.getOption();
-		
-		if(mod.isToggled() && (weather.getTranslate().equals(TranslateText.CLEAR) || 
-				weather.getTranslate().equals(TranslateText.SNOW))) {
+		if (mod != null && mod.isToggled() && (mod.getWeather() == TranslateText.CLEAR
+				|| mod.getWeather() == TranslateText.SNOW)) {
 			ci.cancel();
 		}
 	}
-	
+
+	@Redirect(method = "renderRainSnow", at = @At(value = "INVOKE",
+			target = "Lnet/minecraft/world/biome/WorldChunkManager;getTemperatureAtHeight(FI)F"))
+	private float clientPrecipitationTemperature(WorldChunkManager manager, float temperature, int height) {
+		WeatherChangerMod mod = WeatherChangerMod.getInstance();
+		if (mod != null && mod.isToggled() && mod.getWeather() == TranslateText.SNOW) {
+			return 0f;
+		}
+		return manager.getTemperatureAtHeight(temperature, height);
+	}
+
 	@Inject(method = "updateCameraAndRender", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/shader/Framebuffer;bindFramebuffer(Z)V", shift = At.Shift.BEFORE))
 	public void addShaders(float partialTicks, long nanoTime, CallbackInfo callback) {
 		
 		EventShader event = new EventShader();
 		event.call();
 		
-		for(ShaderGroup group : event.getGroups()) {
-			GlStateManager.matrixMode(5890);
+		for (ShaderGroup group : event.getGroups()) {
+			int previousMode = GL11.glGetInteger(GL11.GL_MATRIX_MODE);
+			GlStateManager.matrixMode(GL11.GL_TEXTURE);
 			GlStateManager.pushMatrix();
-			GlStateManager.loadIdentity();
-			group.loadShaderGroup(((IMixinMinecraft)mc).getTimer().renderPartialTicks);
-			GlStateManager.popMatrix();
+			try {
+				GlStateManager.loadIdentity();
+				group.loadShaderGroup(((IMixinMinecraft) mc).getTimer().renderPartialTicks);
+			} finally {
+				GlStateManager.matrixMode(GL11.GL_TEXTURE);
+				GlStateManager.popMatrix();
+				GlStateManager.matrixMode(previousMode);
+			}
 		}
 	}
 	

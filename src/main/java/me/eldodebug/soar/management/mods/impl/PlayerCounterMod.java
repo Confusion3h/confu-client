@@ -22,7 +22,7 @@ public class PlayerCounterMod extends SimpleHUDMod {
 	
 	@Override
 	public String getText() {
-		return "Player: " + mc.thePlayer.sendQueue.getPlayerInfoMap().size();
+		return "Player: " + (mc.getNetHandler() == null ? 0 : mc.getNetHandler().getPlayerInfoMap().size());
 	}
 	
 	@Override

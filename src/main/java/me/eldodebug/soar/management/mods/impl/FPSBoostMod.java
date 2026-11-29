@@ -1,7 +1,6 @@
 package me.eldodebug.soar.management.mods.impl;
 
 import me.eldodebug.soar.management.event.EventTarget;
-import me.eldodebug.soar.management.event.impl.EventRendererLivingEntity;
 import me.eldodebug.soar.management.event.impl.EventUpdate;
 import me.eldodebug.soar.management.language.TranslateText;
 import me.eldodebug.soar.management.mods.Mod;
@@ -9,8 +8,10 @@ import me.eldodebug.soar.management.mods.ModCategory;
 import me.eldodebug.soar.management.mods.settings.impl.BooleanSetting;
 import me.eldodebug.soar.management.mods.settings.impl.NumberSetting;
 import me.eldodebug.soar.utils.ServerUtils;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.item.EntityArmorStand;
+import net.minecraft.client.entity.EntityOtherPlayerMP;
+import net.minecraft.entity.player.EntityPlayer;
+
+import java.util.ArrayList;
 
 public class FPSBoostMod extends Mod {
 
@@ -29,10 +30,10 @@ public class FPSBoostMod extends Mod {
 	@EventTarget
 	public void onUpdate(EventUpdate event) {
 		
-		if(removeBotSetting.isToggled()) {
-			for(Entity entity : mc.theWorld.loadedEntityList) {
-				if(entity.isInvisible() && !ServerUtils.isInTablist(entity)) {
-					mc.theWorld.removeEntity(entity);
+		if (removeBotSetting.isToggled() && mc.theWorld != null && mc.getNetHandler() != null && ServerUtils.isJoinServer()) {
+			for (EntityPlayer player : new ArrayList<>(mc.theWorld.playerEntities)) {
+				if (player instanceof EntityOtherPlayerMP && player.isInvisible() && !ServerUtils.isInTablist(player)) {
+					mc.theWorld.removeEntityFromWorld(player.getEntityId());
 				}
 			}
 		}

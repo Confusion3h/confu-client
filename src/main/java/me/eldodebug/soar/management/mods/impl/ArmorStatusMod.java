@@ -29,6 +29,9 @@ public class ArmorStatusMod extends HUDMod {
 
 	@EventTarget
 	public void onRender2D(EventRender2D event) {
+		if (mc.thePlayer == null && !isEditing()) {
+			return;
+		}
 		
 		boolean vertical = modeSetting.getOption().getTranslate().equals(TranslateText.VERTICAL);
 		

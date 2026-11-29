@@ -1,6 +1,11 @@
 package me.eldodebug.soar.utils;
 
+import java.util.Locale;
+
+import com.google.common.net.HostAndPort;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.network.NetHandlerPlayClient;
 import net.minecraft.client.network.NetworkPlayerInfo;
 import net.minecraft.entity.Entity;
 
@@ -9,16 +14,8 @@ public class ServerUtils {
 	private static Minecraft mc = Minecraft.getMinecraft();
 	
 	public static boolean isInTablist(Entity entity) {
-		if(isJoinServer()) {
-			for (NetworkPlayerInfo item : mc.getNetHandler().getPlayerInfoMap()) {
-				NetworkPlayerInfo playerInfo = (NetworkPlayerInfo) item;
-
-				if (playerInfo != null && playerInfo.getGameProfile() != null && playerInfo.getGameProfile().getName().contains(entity.getName())) {
-					return true;
-				}
-			}
-		}
-		return false;
+		NetHandlerPlayClient handler = mc.getNetHandler();
+		return isJoinServer() && handler != null && handler.getPlayerInfo(entity.getUniqueID()) != null;
 	}
 	
 	public static boolean isJoinServer() {
@@ -57,10 +54,26 @@ public class ServerUtils {
 	}
 	
 	public static boolean isHypixel() {
-		return getServerIP().contains("hypixel");
+		return isServerDomain("hypixel.net");
 	}
 	
 	public static boolean isMinemen() {
-		return getServerIP().contains("minemen");
+		return isServerDomain("minemen.club");
+	}
+
+	private static boolean isServerDomain(String domain) {
+		ServerData server = mc.getCurrentServerData();
+		if (mc.isSingleplayer() || server == null || server.serverIP == null) {
+			return false;
+		}
+		try {
+			String host = HostAndPort.fromString(server.serverIP).getHostText().toLowerCase(Locale.ROOT);
+			if (host.endsWith(".")) {
+				host = host.substring(0, host.length() - 1);
+			}
+			return host.equals(domain) || host.endsWith("." + domain);
+		} catch (IllegalArgumentException e) {
+			return false;
+		}
 	}
 }

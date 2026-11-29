@@ -1,6 +1,7 @@
 package me.eldodebug.soar.management.mods.impl;
 
 import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
 
 import me.eldodebug.soar.management.event.EventTarget;
 import me.eldodebug.soar.management.event.impl.EventRender2D;
@@ -18,6 +19,7 @@ public class ToggleSprintMod extends SimpleHUDMod {
 
 	private long startTime;
 	private boolean wasDown;
+	private int forcedKeyCode;
 	
 	private State state;
 	
@@ -42,18 +44,55 @@ public class ToggleSprintMod extends SimpleHUDMod {
 	
 	@EventTarget
 	public void onUpdate(EventUpdate event) {
-		KeyBinding.setKeyBindState(mc.gameSettings.keyBindSprint.getKeyCode(), state.equals(State.HELD) || state.equals(State.TOGGLED) || alwaysSetting.isToggled());
+		int keyCode = mc.gameSettings.keyBindSprint.getKeyCode();
+		if (forcedKeyCode != keyCode) {
+			restoreSprintKey();
+		}
+		if (mc.thePlayer != null && mc.theWorld != null && mc.currentScreen == null && keyCode != 0) {
+			forcedKeyCode = keyCode;
+			KeyBinding.setKeyBindState(keyCode, state == State.HELD || state == State.TOGGLED
+					|| alwaysSetting.isToggled() || isPhysicalKeyDown(keyCode));
+		} else {
+			restoreSprintKey();
+		}
 	}
-	
+
+	@Override
+	public void onDisable() {
+		restoreSprintKey();
+		state = State.WALK;
+		wasDown = false;
+		super.onDisable();
+	}
+
+	private void restoreSprintKey() {
+		if (forcedKeyCode != 0) {
+			KeyBinding.setKeyBindState(forcedKeyCode, mc.inGameHasFocus && isPhysicalKeyDown(forcedKeyCode));
+			forcedKeyCode = 0;
+		}
+	}
+
+	private boolean isPhysicalKeyDown(int keyCode) {
+		if (keyCode < 0) {
+			return Mouse.isCreated() && Mouse.isButtonDown(keyCode + 100);
+		}
+		return keyCode > 0 && keyCode < Keyboard.KEYBOARD_SIZE && Keyboard.isCreated() && Keyboard.isKeyDown(keyCode);
+	}
+
 	@EventTarget
 	public void onTick(EventTick event) {
-		
-		boolean down = Keyboard.isKeyDown(mc.gameSettings.keyBindSprint.getKeyCode());
-		
-		if(alwaysSetting.isToggled() || mc.currentScreen != null) {
+		if (mc.thePlayer == null || mc.theWorld == null) {
+			restoreSprintKey();
+			state = State.WALK;
+			wasDown = false;
 			return;
 		}
-		
+		if (alwaysSetting.isToggled() || mc.currentScreen != null) {
+			return;
+		}
+
+		boolean down = isPhysicalKeyDown(mc.gameSettings.keyBindSprint.getKeyCode());
+
 		if(down) {
 			if(!wasDown) {
 				

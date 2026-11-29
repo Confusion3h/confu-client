@@ -30,7 +30,7 @@ public class TaplookMod extends Mod {
 	
 	@EventTarget
 	public void onTick(EventTick event) {
-		if(keybindSetting.isKeyDown()) {
+		if (mc.theWorld != null && mc.thePlayer != null && keybindSetting.isKeyDown()) {
 			if(!active) {
 				this.start();
 			}
@@ -39,6 +39,14 @@ public class TaplookMod extends Mod {
 		}
 	}
 	
+	@Override
+	public void onDisable() {
+		if (active) {
+			stop();
+		}
+		super.onDisable();
+	}
+
 	private void start() {
 		
 		Option option = modeSetting.getOption();

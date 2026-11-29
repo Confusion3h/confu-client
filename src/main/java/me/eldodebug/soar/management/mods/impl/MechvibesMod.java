@@ -13,7 +13,7 @@ import me.eldodebug.soar.management.event.impl.EventTick;
 import me.eldodebug.soar.management.language.TranslateText;
 import me.eldodebug.soar.management.mods.Mod;
 import me.eldodebug.soar.management.mods.ModCategory;
-import me.eldodebug.soar.management.mods.impl.mechibes.SoundKey;
+import me.eldodebug.soar.logger.GlideLogger;
 import me.eldodebug.soar.management.mods.settings.impl.BooleanSetting;
 import me.eldodebug.soar.management.mods.settings.impl.ComboSetting;
 import me.eldodebug.soar.management.mods.settings.impl.NumberSetting;
@@ -25,19 +25,16 @@ import net.minecraft.util.ResourceLocation;
 
 public class MechvibesMod extends Mod {
 
-	private Sound mouseLeftSound = new Sound();
-	private Sound mouseRightSound = new Sound();
-	
-	private HashMap<Integer, SoundKey> keyMap = new HashMap<Integer, SoundKey>();
-	private float tempKeyboardVolume;
-	private String tempKeyboardMode;
-	
-	private float tempMouseVolume;
-	
-	private boolean mouseLeftPress, mouseRightPress;
-	
-	private boolean loaded;
-	
+	private static final String[] KEY_SAMPLES = {
+			"1", "2", "3", "4", "5", "tab", "backspace", "capslock", "enter", "space", "shift"
+	};
+
+	private Map<String, Sound> sounds = new HashMap<>();
+	private final boolean[] pressedKeys = new boolean[Keyboard.KEYBOARD_SIZE];
+	private boolean mouseLeftPressed, mouseRightPressed;
+	private String requestedMode;
+	private int loadGeneration;
+
 	private BooleanSetting keyboardSetting = new BooleanSetting(TranslateText.KEYBOARD, this, true);
 	private ComboSetting keyTypeSetting = new ComboSetting(TranslateText.TYPE, this, TranslateText.NK_CREAM, new ArrayList<Option>(Arrays.asList(
 			new Option(TranslateText.NK_CREAM), new Option(TranslateText.MX_BLUE),
@@ -52,184 +49,120 @@ public class MechvibesMod extends Mod {
 		super(TranslateText.MECHVIBES, TranslateText.MECHVIBES_DESCRIPTION, ModCategory.OTHER);
 	}
 	
-	@Override
-	public void setup() {
-		loaded = false;
-	}
-	
+
 	@Override
 	public void onEnable() {
 		super.onEnable();
-		
-		loadKeyboardSounds(getKeyboardType(keyTypeSetting.getOption()).replace("-", "_"));
-		loadMouseSounds();
-	}
-	
-	@EventTarget
-	public void onTick(EventTick event) {
-		
-		if(loaded) {
-			
-			String mode = getKeyboardType(keyTypeSetting.getOption());
-			
-			if(tempKeyboardMode != mode) {
-				
-				tempKeyboardMode = mode;
-				
-				loadKeyboardSounds(mode.replace("-", "_"));
-			}
-			
-			if(tempKeyboardVolume != keyboardVolumeSetting.getValueFloat()) {
-				
-				tempKeyboardVolume = keyboardVolumeSetting.getValueFloat();
-				
-				for(Map.Entry<Integer, SoundKey> map : keyMap.entrySet()) {
-					map.getValue().setVolume(tempKeyboardVolume);
-				}
-			}
-			
-			if(tempMouseVolume != mouseVolumeSetting.getValueFloat()) {
-				
-				tempMouseVolume = mouseVolumeSetting.getValueFloat();
-				
-				mouseLeftSound.setVolume(tempMouseVolume);
-				mouseRightSound.setVolume(tempMouseVolume);
-			}
-			
-			for(Map.Entry<Integer, SoundKey> map : keyMap.entrySet()) {
-				if(map.getValue().isPressed() && !Keyboard.isKeyDown(map.getKey())) {
-					map.getValue().setPressed(false);
-				}
-			}
-			
-			if(keyboardSetting.isToggled() && uiSounds()) {
-				for(int keyCode = 0; keyCode < 256; keyCode++) {
-					if(Keyboard.isKeyDown(keyCode)) {
-						if(keyMap.get(keyCode) != null) {
-							SoundKey key = keyMap.get(keyCode);
-							if(!key.isPressed()) {
-								key.play();
-								key.setPressed(true);
-							}
-							
-							continue;
-						}
-					}
-				}
-			}
-			
-			if(mouseSetting.isToggled() && uiSounds()) {
-				
-				if(Mouse.isButtonDown(0) && !mouseLeftPress) {
-					mouseLeftPress = true;
-					mouseLeftSound.play();
-				}
-				
-				if(!Mouse.isButtonDown(0) && mouseLeftPress) {
-					mouseLeftPress = false;
-				}
-				
-				if(Mouse.isButtonDown(1) && !mouseRightPress) {
-					mouseRightPress = true;
-					mouseRightSound.play();
-				}
-				
-				if(!Mouse.isButtonDown(1) && mouseRightPress) {
-					mouseRightPress = false;
-				}
-			}
+		if (isToggled()) {
+			loadSounds(getKeyboardType());
 		}
-	}
-	
-	private static boolean uiSounds() {
-		return InternalSettingsMod.getInstance() == null || InternalSettingsMod.getInstance().getSoundsUISetting().isToggled();
 	}
 
-	private void loadKeyboardSounds(String type) {
-		
-		Multithreading.runAsync(()-> {
-			for(int keyCode = 0; keyCode < 256; keyCode++) {
-				
-				if(keyCode == Keyboard.KEY_TAB) {
-					keyMap.put(Keyboard.KEY_TAB, new SoundKey(type, "tab"));
-					continue;
+	@Override
+	public void onDisable() {
+		loadGeneration++;
+		sounds.values().forEach(Sound::close);
+		sounds.clear();
+		Arrays.fill(pressedKeys, false);
+		mouseLeftPressed = mouseRightPressed = false;
+		super.onDisable();
+	}
+
+	@EventTarget
+	public void onTick(EventTick event) {
+		String mode = getKeyboardType();
+		if (!mode.equals(requestedMode)) {
+			loadSounds(mode);
+		}
+		boolean uiSounds = InternalSettingsMod.getInstance().getSoundsUISetting().isToggled();
+		if (Keyboard.isCreated()) {
+			for (int key = 1; key < pressedKeys.length; key++) {
+				boolean down = Keyboard.isKeyDown(key);
+				if (down && !pressedKeys[key] && uiSounds && keyboardSetting.isToggled()) {
+					play(keySample(key), keyboardVolumeSetting.getValueFloat());
 				}
-				
-				if(keyCode == 14) {
-					keyMap.put(14, new SoundKey(type, "backspace"));
-					continue;
-				}
-				
-				if(keyCode == 58) {
-					keyMap.put(58, new SoundKey(type, "capslock"));
-					continue;
-				}
-				
-				if(keyCode == 28) {
-					keyMap.put(28, new SoundKey(type, "enter"));
-					continue;
-				}
-				
-				if(keyCode == Keyboard.KEY_SPACE) {
-					keyMap.put(Keyboard.KEY_SPACE, new SoundKey(type, "space"));
-					continue;
-				}
-				
-				if(keyCode == Keyboard.KEY_LSHIFT) {
-					keyMap.put(Keyboard.KEY_LSHIFT, new SoundKey(type, "shift"));
-					continue;
-				}
-				
-				if(keyCode == Keyboard.KEY_RSHIFT) {
-					keyMap.put(Keyboard.KEY_RSHIFT, new SoundKey(type, "shift"));
-					continue;
-				}
-				
-				keyMap.put(keyCode, new SoundKey(type, String.valueOf(RandomUtils.getRandomInt(1, 5))));
+				pressedKeys[key] = down;
 			}
-		});
+		}
+		if (Mouse.isCreated()) {
+			boolean left = Mouse.isButtonDown(0);
+			boolean right = Mouse.isButtonDown(1);
+			if (uiSounds && mouseSetting.isToggled()) {
+				if (left && !mouseLeftPressed) {
+					play("mouse-left", mouseVolumeSetting.getValueFloat());
+				}
+				if (right && !mouseRightPressed) {
+					play("mouse-right", mouseVolumeSetting.getValueFloat());
+				}
+			}
+			mouseLeftPressed = left;
+			mouseRightPressed = right;
+		}
 	}
-	
-	private String getKeyboardType(Option option) {
-		
-		if(option.getTranslate().equals(TranslateText.NK_CREAM)) {
-			return "nk-cream";
+
+	private void play(String sample, float volume) {
+		Sound sound = sounds.get(sample);
+		if (sound != null) {
+			sound.setVolume(volume);
+			sound.play();
 		}
-		
-		if(option.getTranslate().equals(TranslateText.MX_BLUE)) {
-			return "mx-blue";
-		}
-		
-		if(option.getTranslate().equals(TranslateText.MX_SILVER)) {
-			return "mx-silver";
-		}
-		
-		if(option.getTranslate().equals(TranslateText.RAZER_GREEN)) {
-			return "razer-green";
-		}
-		
-		if(option.getTranslate().equals(TranslateText.HYPERX_AQUA)) {
-			return "hyperX-aqua";
-		}
-		
-		if(option.getTranslate().equals(TranslateText.MX_BLACK)) {
-			return "mx-black";
-		}
-		
-		if(option.getTranslate().equals(TranslateText.TOPRE_PURPLE)) {
-			return "topre-purple";
-		}
-		
-		return "nk-cream";
 	}
-	
-	private void loadMouseSounds() {
-		Multithreading.runAsync(()->{
+
+	private void loadSounds(String mode) {
+		requestedMode = mode;
+		int generation = ++loadGeneration;
+		Multithreading.runAsync(() -> {
+			Map<String, Sound> loaded = new HashMap<>();
 			try {
-				mouseLeftSound.loadClip(new ResourceLocation("soar/mechvibes/mouse.wav"));
-				mouseRightSound.loadClip(new ResourceLocation("soar/mechvibes/mouse.wav"));
-			} catch (Exception e) {}
-			loaded = true;
+				for (String sample : KEY_SAMPLES) {
+					loadSample(loaded, sample, mode + "/" + sample);
+				}
+				loadSample(loaded, "mouse-left", "mouse");
+				loadSample(loaded, "mouse-right", "mouse");
+			} catch (Exception e) {
+				loaded.values().forEach(Sound::close);
+				GlideLogger.warn("Could not load Mechvibes sound pack " + mode + ": " + e);
+				return;
+			}
+			mc.addScheduledTask(() -> {
+				if (generation == loadGeneration && isToggled()) {
+					sounds.values().forEach(Sound::close);
+					sounds = loaded;
+				} else {
+					loaded.values().forEach(Sound::close);
+				}
+			});
 		});
+	}
+
+	private void loadSample(Map<String, Sound> destination, String name, String path) throws Exception {
+		Sound sound = new Sound();
+		sound.loadClip(new ResourceLocation("soar/mechvibes/" + path + ".wav"));
+		destination.put(name, sound);
+	}
+
+	private static String keySample(int key) {
+		switch (key) {
+			case Keyboard.KEY_TAB: return "tab";
+			case Keyboard.KEY_BACK: return "backspace";
+			case Keyboard.KEY_CAPITAL: return "capslock";
+			case Keyboard.KEY_RETURN: return "enter";
+			case Keyboard.KEY_SPACE: return "space";
+			case Keyboard.KEY_LSHIFT:
+			case Keyboard.KEY_RSHIFT: return "shift";
+			default: return String.valueOf(RandomUtils.getRandomInt(1, 5));
+		}
+	}
+
+	private String getKeyboardType() {
+		switch (keyTypeSetting.getOption().getTranslate()) {
+			case MX_BLUE: return "mx_blue";
+			case MX_SILVER: return "mx_silver";
+			case RAZER_GREEN: return "razer_green";
+			case HYPERX_AQUA: return "hyperX_aqua";
+			case MX_BLACK: return "mx_black";
+			case TOPRE_PURPLE: return "topre_purple";
+			default: return "nk_cream";
+		}
 	}
 }

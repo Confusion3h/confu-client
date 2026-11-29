@@ -10,6 +10,8 @@ import me.eldodebug.soar.utils.PlayerUtils;
 import me.eldodebug.soar.utils.animation.simple.SimpleAnimation;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL14;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
@@ -28,6 +30,9 @@ public class DamageTintMod extends Mod {
 	
 	@EventTarget
 	public void onRenderDamageTint(EventRenderDamageTint event) {
+		if (mc.thePlayer == null || mc.playerController == null) {
+			return;
+		}
 		
 		float threshold = healthSetting.getValueFloat();
 
@@ -39,28 +44,28 @@ public class DamageTintMod extends Mod {
 		
 		animation.setAnimation(mc.thePlayer.getHealth() <= threshold ? 1.0F : 0.0F, 10);
 		
-        GlStateManager.pushMatrix();
-        GlStateManager.enableBlend();
-        GlStateManager.disableDepth();
-        GlStateManager.depthMask(false);
-        GlStateManager.tryBlendFuncSeparate(0, 769, 1, 0);
+        int previousTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        GL11.glPushAttrib(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_CURRENT_BIT | GL11.GL_ENABLE_BIT);
+        try {
+            GL11.glEnable(GL11.GL_BLEND);
+            GL11.glDisable(GL11.GL_DEPTH_TEST);
+            GL11.glDepthMask(false);
+            GL14.glBlendFuncSeparate(GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_ONE, GL11.GL_ZERO);
+            float intensity = animation.getValue();
+            GL11.glColor4f(0, intensity, intensity, intensity);
+            mc.getTextureManager().bindTexture(shape);
+            Tessellator tes = Tessellator.getInstance();
+            WorldRenderer wr = tes.getWorldRenderer();
 
-        GlStateManager.color(0F, animation.getValue(), animation.getValue(), animation.getValue());
-        mc.getTextureManager().bindTexture(shape);
-        Tessellator tes = Tessellator.getInstance();
-        WorldRenderer wr = tes.getWorldRenderer();
-        
-        wr.begin(7, DefaultVertexFormats.POSITION_TEX);
-        wr.pos(0.0D, sr.getScaledHeight_double(), -90.0D).tex(0.0D, 1.0D).endVertex();
-        wr.pos(sr.getScaledWidth_double(), sr.getScaledHeight_double(), -90.0D).tex(1.0D, 1.0D).endVertex();
-        wr.pos(sr.getScaledWidth_double(), 0.0D, -90.0D).tex(1.0D, 0.0D).endVertex();
-        wr.pos(0.0D, 0.0D, -90.0D).tex(0.0D, 0.0D).endVertex();
-        tes.draw();
-        
-        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
-        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-        GlStateManager.depthMask(true);
-        GlStateManager.enableDepth();
-        GlStateManager.popMatrix();
+            wr.begin(7, DefaultVertexFormats.POSITION_TEX);
+            wr.pos(0.0D, sr.getScaledHeight_double(), -90.0D).tex(0.0D, 1.0D).endVertex();
+            wr.pos(sr.getScaledWidth_double(), sr.getScaledHeight_double(), -90.0D).tex(1.0D, 1.0D).endVertex();
+            wr.pos(sr.getScaledWidth_double(), 0.0D, -90.0D).tex(1.0D, 0.0D).endVertex();
+            wr.pos(0.0D, 0.0D, -90.0D).tex(0.0D, 0.0D).endVertex();
+            tes.draw();
+        } finally {
+            GlStateManager.bindTexture(previousTexture);
+            GL11.glPopAttrib();
+        }
 	}
 }

@@ -1,9 +1,9 @@
 package me.eldodebug.soar.management.event;
 
 import java.lang.reflect.Method;
-import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Copy-on-write registry: (un)registering rebuilds a small array, dispatch only reads it.
@@ -13,9 +13,9 @@ public class EventManager {
 
 	private static final Data[] EMPTY = new Data[0];
 
-	private final Map<Class<?>, Data[]> registry = new HashMap<Class<?>, Data[]>();
+	private final Map<Class<?>, Data[]> registry = new ConcurrentHashMap<>();
 
-	public void register(Object o) {
+	public synchronized void register(Object o) {
 		for (Method method : o.getClass().getDeclaredMethods()) {
 			if (isHandler(method)) {
 				register(method, o);
@@ -50,7 +50,7 @@ public class EventManager {
 		registry.put(clazz, next);
 	}
 
-	public void unregister(Object o) {
+	public synchronized void unregister(Object o) {
 		Iterator<Map.Entry<Class<?>, Data[]>> it = registry.entrySet().iterator();
 		while (it.hasNext()) {
 			Map.Entry<Class<?>, Data[]> entry = it.next();

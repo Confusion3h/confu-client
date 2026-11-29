@@ -22,7 +22,7 @@ public class HealthDisplayMod extends SimpleHUDMod {
 	
 	@Override
 	public String getText() {
-		return (int) mc.thePlayer.getHealth() + " Health";
+		return mc.thePlayer == null ? "-- Health" : (int) mc.thePlayer.getHealth() + " Health";
 	}
 	
 	@Override

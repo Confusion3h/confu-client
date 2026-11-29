@@ -19,7 +19,7 @@ public class StopwatchMod extends SimpleHUDMod {
 
 	private BooleanSetting iconSetting = new BooleanSetting(TranslateText.ICON, this, true);
 	
-	private KeybindSetting keybindSetting = new KeybindSetting(TranslateText.KEYBIND, this, Keyboard.KEY_P);
+	private KeybindSetting keybindSetting = new KeybindSetting(TranslateText.KEYBIND, this, Keyboard.KEY_O);
 	
 	private TimerUtils timer = new TimerUtils();
 	private int pressCount;
@@ -44,18 +44,17 @@ public class StopwatchMod extends SimpleHUDMod {
 			case 1:
 				currentTime = (timer.getElapsedTime() / 1000F);
 				break;
-			case 3:
-				timer.reset();
-				currentTime = 0;
-				pressCount = 0;
-				break;
 		}
 	}
 	
 	@EventTarget
 	public void onKey(EventKey event) {
 		if(event.getKeyCode() == keybindSetting.getKeyCode()) {
-			pressCount++;
+			pressCount = (pressCount + 1) % 3;
+			if (pressCount == 0) {
+				timer.reset();
+				currentTime = 0;
+			}
 		}
 	}
 	

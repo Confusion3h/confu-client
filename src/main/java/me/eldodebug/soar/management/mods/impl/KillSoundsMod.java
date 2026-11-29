@@ -1,11 +1,15 @@
 package me.eldodebug.soar.management.mods.impl;
 
 import java.io.File;
+import java.util.Objects;
+
+import me.eldodebug.soar.logger.GlideLogger;
 
 import me.eldodebug.soar.management.event.EventTarget;
-import me.eldodebug.soar.management.event.impl.EventMotionUpdate;
+import me.eldodebug.soar.management.event.impl.EventAttackEntity;
+import me.eldodebug.soar.management.event.impl.EventEntityDeath;
+import me.eldodebug.soar.management.event.impl.EventLeaveServer;
 import me.eldodebug.soar.management.event.impl.EventTick;
-import me.eldodebug.soar.management.event.impl.EventUpdate;
 import me.eldodebug.soar.management.language.TranslateText;
 import me.eldodebug.soar.management.mods.Mod;
 import me.eldodebug.soar.management.mods.ModCategory;
@@ -36,55 +40,62 @@ public class KillSoundsMod extends Mod {
 	@EventTarget
 	public void onTick(EventTick event) {
 		
-		if(customSoundSetting.isToggled()) {
-			
-			if(soundSetting.getSound() != null) {
-				
-				if(prevCustomSound != soundSetting.getSound()) {
-					
-					prevCustomSound = soundSetting.getSound();
-					
-					try {
-						customSound.loadClip(soundSetting.getSound());
-					} catch (Exception e) {
-						e.printStackTrace();
-					}
+		File selected = customSoundSetting.isToggled() ? soundSetting.getSound() : null;
+		if (!Objects.equals(prevCustomSound, selected)) {
+			prevCustomSound = selected;
+			customSound.close();
+			if (selected != null) {
+				try {
+					customSound.loadClip(selected);
+				} catch (Exception e) {
+					GlideLogger.warn("Could not load custom kill sound: " + e);
 				}
+			}
+		}
+		float volume = volumeSetting.getValueFloat();
+		customSound.setVolume(volume);
+		oofSound.setVolume(volume);
+	}
+	
+	@EventTarget
+	public void onAttackEntity(EventAttackEntity event) {
+		if (event.getEntity() instanceof EntityLivingBase && event.getEntity().isEntityAlive()) {
+			target = (EntityLivingBase) event.getEntity();
+		}
+	}
 
-				customSound.setVolume(volumeSetting.getValueFloat());
-			}
+	@EventTarget
+	public void onLeaveServer(EventLeaveServer event) {
+		target = null;
+	}
+
+	@Override
+	public void onDisable() {
+		target = null;
+		prevCustomSound = null;
+		customSound.close();
+		oofSound.close();
+		super.onDisable();
+	}
+
+	@EventTarget
+	public void onEntityDeath(EventEntityDeath event) {
+		EntityLivingBase dead = event.getEntity();
+		if (dead != target) {
+			return;
+		}
+		target = null;
+		if (mc.thePlayer == null || mc.theWorld == null || mc.thePlayer.getDistanceSqToEntity(dead) >= 100) {
+			return;
+		}
+
+		if (customSoundSetting.isToggled()) {
+			customSound.play();
 		} else {
-			oofSound.setVolume(volumeSetting.getValueFloat());
+			oofSound.play();
 		}
 	}
-	
-	@EventTarget
-	public void onUpdate(EventUpdate event) {
-		if(mc.objectMouseOver != null & mc.objectMouseOver.entityHit != null) {
-			if(mc.objectMouseOver.entityHit instanceof EntityLivingBase) {
-				target = (EntityLivingBase) mc.objectMouseOver.entityHit;
-			}
-		}
-	}
-	
-	@EventTarget
-	public void onPreMotionUpdate(EventMotionUpdate event) {
-		
-		if (target != null && !mc.theWorld.loadedEntityList.contains(target) && mc.thePlayer.getDistanceSq(target.posX, mc.thePlayer.posY, target.posZ) < 100) {
-			
-			if (mc.thePlayer.ticksExisted > 3) {
-				
-				if(customSoundSetting.isToggled()) {
-					customSound.play();
-				} else {
-					oofSound.play();
-				}
-			}
-			
-			target = null;
-		}
-	}
-	
+
 	@Override
 	public void onEnable() {
 		super.onEnable();

@@ -1,5 +1,6 @@
 package me.eldodebug.soar.management.mods.impl;
 
+import java.awt.Color;
 import java.text.DecimalFormat;
 
 import org.lwjgl.opengl.GL11;
@@ -16,7 +17,6 @@ import me.eldodebug.soar.management.nanovg.font.LegacyIcon;
 import me.eldodebug.soar.utils.ColorUtils;
 import me.eldodebug.soar.utils.GlUtils;
 import me.eldodebug.soar.utils.PlayerUtils;
-import net.minecraft.client.renderer.GlStateManager;
 
 public class SpeedometerMod extends SimpleHUDMod {
 
@@ -40,38 +40,34 @@ public class SpeedometerMod extends SimpleHUDMod {
 		if(graphSetting.isToggled()) {
 			nvg.setupAndDraw(() -> drawNanoVG());
 			
-			GlUtils.startTranslate(this.getX() - 3, this.getY());
-			
-			GL11.glLineWidth(1.5F);
-			if(!mc.isGamePaused() && (lastUpdate == -1 || (System.currentTimeMillis() - lastUpdate) > 30)) {
+			this.setWidth(155);
+			this.setHeight(100);
+			if (!mc.isGamePaused() && System.currentTimeMillis() - lastUpdate > 30) {
 				addSpeed(PlayerUtils.getSpeed() / 5);
 				lastUpdate = System.currentTimeMillis();
 			}
-			
-			GlStateManager.enableBlend();
-			GL11.glDisable(GL11.GL_TEXTURE_2D);
-			GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-			GL11.glEnable(GL11.GL_LINE_SMOOTH);
-			GL11.glShadeModel(GL11.GL_SMOOTH);
 
-			GL11.glBegin(GL11.GL_LINE_STRIP);
-			
-			ColorUtils.setColor(this.getFontColor().getRGB());
-			
-			for(int i = 0; i < speedCount; i++) {
-				GL11.glVertex2d((this.getWidth() + 1) * i / (double) speedCount + 3,
-						this.getHeight() - (speeds[i] * (16)) - 10);
+			Color color = this.getFontColor();
+			GlUtils.startTranslate(this.getX() - 3, this.getY());
+			GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_LINE_BIT | GL11.GL_CURRENT_BIT);
+			try {
+				GL11.glLineWidth(1.5F);
+				GL11.glEnable(GL11.GL_BLEND);
+				GL11.glDisable(GL11.GL_TEXTURE_2D);
+				GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+				GL11.glEnable(GL11.GL_LINE_SMOOTH);
+				ColorUtils.setRawColor(color, color.getAlpha() / 255f);
+
+				GL11.glBegin(GL11.GL_LINE_STRIP);
+				for (int i = 0; i < speedCount; i++) {
+					GL11.glVertex2d((this.getWidth() + 1) * i / (double) speedCount + 3,
+							this.getHeight() - speeds[i] * 16 - 10);
+				}
+				GL11.glEnd();
+			} finally {
+				GL11.glPopAttrib();
+				GlUtils.stopTranslate();
 			}
-
-			GL11.glEnd();
-			GL11.glEnable(GL11.GL_TEXTURE_2D);
-			GL11.glDisable(GL11.GL_LINE_SMOOTH);
-			ColorUtils.resetColor();
-			
-			GlUtils.stopTranslate();
-			
-			this.setWidth(155);
-			this.setHeight(100);
 		}else {
 			this.draw();
 		}

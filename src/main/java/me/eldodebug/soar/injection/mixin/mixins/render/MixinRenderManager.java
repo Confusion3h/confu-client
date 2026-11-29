@@ -4,10 +4,12 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import me.eldodebug.soar.injection.interfaces.IMixinRenderManager;
 import me.eldodebug.soar.management.event.impl.EventRenderHitbox;
+import me.eldodebug.soar.management.mods.impl.HitBoxMod;
 import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.texture.TextureManager;
@@ -31,6 +33,16 @@ public abstract class MixinRenderManager implements IMixinRenderManager {
 	@Shadow
     private double renderPosZ;
     
+	@Shadow
+	private boolean debugBoundingBox;
+
+	@Redirect(method = "doRenderEntity", at = @At(value = "FIELD",
+			target = "Lnet/minecraft/client/renderer/entity/RenderManager;debugBoundingBox:Z"))
+	private boolean renderModHitboxes(RenderManager manager) {
+		HitBoxMod mod = HitBoxMod.getInstance();
+		return debugBoundingBox || (mod != null && mod.isToggled());
+	}
+
 	@Inject(method = "renderDebugBoundingBox", at = @At("HEAD"), cancellable = true)
 	public void onRenderHitbox(Entity entityIn, double x, double y, double z, float entityYaw, float partialTicks, CallbackInfo ci) {
 		

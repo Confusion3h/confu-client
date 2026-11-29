@@ -26,11 +26,17 @@ public class DiscordRPCMod extends Mod {
 	public void onEnable() {
 		super.onEnable();
 		String id = appIdSetting.getText().trim();
-		if (!id.matches("\\d{17,20}")) {
-			Glide.getInstance().getNotificationManager().post("Discord RPC", "Set your Discord Application ID in this mod's settings", NotificationType.WARNING);
+		long appId;
+		try {
+			appId = Long.parseLong(id);
+			if (id.length() < 17 || appId <= 0 || id.charAt(0) == '+') {
+				throw new NumberFormatException("Invalid application ID");
+			}
+		} catch (NumberFormatException e) {
+			Glide.getInstance().getNotificationManager().post("Discord RPC", "Set a valid Discord Application ID in this mod's settings", NotificationType.WARNING);
 			return;
 		}
-		discord.start(Long.parseLong(id));
+		discord.start(appId);
 	}
 
 	@Override

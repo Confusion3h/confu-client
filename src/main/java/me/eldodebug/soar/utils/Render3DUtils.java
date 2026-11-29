@@ -23,7 +23,6 @@ public class Render3DUtils {
 	
 	public static void drawFillBox(AxisAlignedBB box) {
 		
-		GlStateManager.disableCull();
 		Tessellator tessellator = Tessellator.getInstance();
 		WorldRenderer worldrenderer = tessellator.getWorldRenderer();
 
@@ -75,7 +74,6 @@ public class Render3DUtils {
 		worldrenderer.pos(box.minX, box.minY, box.minZ).endVertex();
 		tessellator.draw();
 
-		GlStateManager.enableCull();
 	}
 	
     public static void drawBoundingBox(final AxisAlignedBB aa) {

@@ -3,6 +3,7 @@ package me.eldodebug.soar.management.mods.impl;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.util.Objects;
 
 import javax.imageio.ImageIO;
 
@@ -22,59 +23,66 @@ public class ImageDisplayMod extends HUDMod {
 	private NumberSetting alphaSetting = new NumberSetting(TranslateText.ALPHA, this, 1.0F, 0.0F, 1.0F, false);
 	private BooleanSetting shadowSetting = new BooleanSetting(TranslateText.SHADOW, this, false);
 	private ImageSetting imageSetting = new ImageSetting(TranslateText.IMAGE, this);
-	
+
 	private BufferedImage image;
 	private File prevImage;
-	
+
 	public ImageDisplayMod() {
 		super(TranslateText.IMAGE_DISPLAY, TranslateText.IMAGE_DISPLAY_DESCRIPTION);
 	}
 
 	@EventTarget
 	public void onRender2D(EventRender2D event) {
-		
+
 		NanoVGManager nvg = Glide.getInstance().getNanoVGManager();
-		
+
 		nvg.setupAndDraw(() -> drawNanoVG());
 	}
-	
+
 	private void drawNanoVG() {
-		
-		if(imageSetting.getImage() != null && prevImage != imageSetting.getImage()) {
-			
-			prevImage = imageSetting.getImage();
-			
-			try {
-				image = ImageIO.read(imageSetting.getImage());
-			} catch (IOException e) {}
-		}
-		
-		if(image != null) {
-			
-			int width = image.getWidth();
-			int height = image.getHeight();
-			
-			if(width > 500 || height > 500) {
-				
-				if((width < 1000 || height < 1000)) {
-					width = width / 2;
-					height = height / 2;
-				}
-				
-				if((width > 1000 || height > 1000)) {
-					width = width / 3;
-					height = height / 3;
+
+		File selected = imageSetting.getImage();
+		if (!Objects.equals(prevImage, selected)) {
+			prevImage = selected;
+			image = null;
+			if (selected != null) {
+				try {
+					image = ImageIO.read(selected);
+				} catch (IOException ignored) {
+					// Missing or unreadable images have no HUD contents.
 				}
 			}
-			
-			if(shadowSetting.isToggled()) {
-				this.drawShadow(0, 0, width, height, radiusSetting.getValueFloat());
-			}
-			
-			this.drawRoundedImage(imageSetting.getImage(), 0, 0, width, height, radiusSetting.getValueFloat(), alphaSetting.getValueFloat());
-			
-			this.setWidth(width);
-			this.setHeight(height);
 		}
+		if (image == null) {
+			setWidth(0);
+			setHeight(0);
+			return;
+		}
+
+
+		int width = image.getWidth();
+		int height = image.getHeight();
+
+		if(width > 500 || height > 500) {
+
+			if((width < 1000 || height < 1000)) {
+				width = width / 2;
+				height = height / 2;
+			}
+
+			if((width > 1000 || height > 1000)) {
+				width = width / 3;
+				height = height / 3;
+			}
+		}
+
+		if(shadowSetting.isToggled()) {
+			this.drawShadow(0, 0, width, height, radiusSetting.getValueFloat());
+		}
+
+		this.drawRoundedImage(selected, 0, 0, width, height, radiusSetting.getValueFloat(), alphaSetting.getValueFloat());
+
+		this.setWidth(width);
+		this.setHeight(height);
 	}
 }

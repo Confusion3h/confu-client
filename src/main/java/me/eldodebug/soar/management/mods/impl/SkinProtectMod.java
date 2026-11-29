@@ -1,7 +1,5 @@
 package me.eldodebug.soar.management.mods.impl;
 
-import com.mojang.util.UUIDTypeAdapter;
-
 import me.eldodebug.soar.management.event.EventTarget;
 import me.eldodebug.soar.management.event.impl.EventLocationSkin;
 import me.eldodebug.soar.management.language.TranslateText;
@@ -18,10 +16,7 @@ public class SkinProtectMod extends Mod {
 	@EventTarget
 	public void onLocationSkin(EventLocationSkin event) {
 		
-		String uuid = UUIDTypeAdapter.fromUUID(event.getPlayerInfo().getGameProfile().getId());
-		String pUuid = UUIDTypeAdapter.fromUUID(mc.thePlayer.getGameProfile().getId());
-		
-		if(uuid.equals(pUuid)) {
+		if (event.getPlayer() == mc.thePlayer) {
 			event.setCancelled(true);
 			event.setSkin(new ResourceLocation("textures/entity/steve.png"));
 		}
