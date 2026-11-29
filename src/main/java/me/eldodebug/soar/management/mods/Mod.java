@@ -14,7 +14,8 @@ public class Mod {
     public FontRenderer fr = mc.fontRendererObj;
 
     private TranslateText nameTranslate, descriptionTranslate;
-    private boolean toggled, hide;
+    private volatile boolean toggled;
+    private boolean hide;
     private SimpleAnimation animation = new SimpleAnimation();
     private ModCategory category;
     private String alias = "\u200B"; // zerowidth space

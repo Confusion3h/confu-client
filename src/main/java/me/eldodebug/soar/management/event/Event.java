@@ -1,6 +1,8 @@
 package me.eldodebug.soar.management.event;
 
 import me.eldodebug.soar.Glide;
+import me.eldodebug.soar.debug.SelfTest;
+import me.eldodebug.soar.management.mods.Mod;
 
 public abstract class Event {
 
@@ -27,13 +29,24 @@ public abstract class Event {
 			return;
 		}
 
+		boolean selfTest = SelfTest.active();
 		// snapshot array: handlers that (un)register during dispatch don't disturb this loop
 		for (int i = 0; i < handlers.length; i++) {
 			Data data = handlers[i];
+			Mod tested = selfTest && data.source instanceof Mod ? (Mod) data.source : null;
+			if (tested != null && SelfTest.handlerDisabled(tested)) {
+				continue;
+			}
+			boolean wasCancelled = event.isCancelled();
 			try {
 				data.handle.invokeExact(data.source, event);
 			} catch (Throwable t) {
-				t.printStackTrace();
+				if (tested != null) {
+					event.setCancelled(wasCancelled);
+					SelfTest.handlerFailed(tested, data.target.getName(), t);
+				} else {
+					t.printStackTrace();
+				}
 			}
 		}
 	}
