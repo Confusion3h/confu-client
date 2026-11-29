@@ -26,6 +26,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import javax.imageio.ImageIO;
 
 import me.eldodebug.soar.Glide;
+import me.eldodebug.soar.management.mods.HUDMod;
 import me.eldodebug.soar.management.mods.Mod;
 import me.eldodebug.soar.management.mods.ModManager;
 import me.eldodebug.soar.management.mods.settings.Setting;
@@ -55,6 +56,7 @@ public final class SelfTest {
 	private final List<Mod> originallyEnabled = new ArrayList<>();
 	private final Set<Mod> failures = Collections.newSetFromMap(new ConcurrentHashMap<Mod, Boolean>());
 	private final List<Runnable> settingRestores = new ArrayList<>();
+	private final List<Runnable> hudRestores = new ArrayList<>();
 	private volatile Path output;
 	private Path fixtureDirectory;
 	private File imageFixture, soundFixture;
@@ -64,6 +66,7 @@ public final class SelfTest {
 	private boolean finished;
 	private boolean logErrorReported;
 	private int wait = 40;
+	private int ticksWithoutPlayer;
 
 	private SelfTest() {}
 
@@ -110,8 +113,9 @@ public final class SelfTest {
 			return;
 		}
 
-		if (mc.theWorld != world) {
-			record(current, "world changed while testing", null);
+		ticksWithoutPlayer = mc.thePlayer == null ? ticksWithoutPlayer + 1 : 0;
+		if (mc.theWorld != world || ticksWithoutPlayer >= 200) {
+			record(current, "lost the test world or player", null);
 			if (current != null) {
 				log("FAIL " + id(current));
 			}
@@ -165,6 +169,9 @@ public final class SelfTest {
 
 		ModManager manager = Glide.getInstance().getModManager();
 		for (Mod mod : manager.getMods()) {
+			if (mod instanceof HUDMod) {
+				saveHudLayout((HUDMod) mod);
+			}
 			if (mod.isToggled()) {
 				originallyEnabled.add(mod);
 				setEnabled(mod, false);
@@ -203,6 +210,7 @@ public final class SelfTest {
 				screenshot(mc, mod);
 			} catch (IOException e) {
 				record(mod, "screenshot", e);
+				setEnabled(mod, false);
 			}
 			wait = 3;
 		});
@@ -325,6 +333,23 @@ public final class SelfTest {
 		}
 	}
 
+	private void saveHudLayout(HUDMod mod) {
+		int x = mod.getX();
+		int y = mod.getY();
+		int width = mod.getUnscaledWidth();
+		int height = mod.getUnscaledHeight();
+		float scale = mod.getScale();
+		boolean draggable = mod.isDraggable();
+		hudRestores.add(() -> {
+			mod.setX(x);
+			mod.setY(y);
+			mod.setWidth(width);
+			mod.setHeight(height);
+			mod.setScale(scale);
+			mod.setDraggable(draggable);
+		});
+	}
+
 	private void finish(Minecraft mc) {
 		finished = true;
 		for (Runnable restore : settingRestores) {
@@ -337,8 +362,11 @@ public final class SelfTest {
 		if (current != null) {
 			setEnabled(current, false);
 		}
+		hudRestores.forEach(Runnable::run);
 		for (Mod mod : originallyEnabled) {
-			setEnabled(mod, true);
+			if (!failures.contains(mod)) {
+				setEnabled(mod, true);
+			}
 		}
 		if (world != null) {
 			mc.gameSettings.hideGUI = hudHidden;

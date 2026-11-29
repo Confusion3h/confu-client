@@ -34,7 +34,7 @@ public abstract class Event {
 		for (int i = 0; i < handlers.length; i++) {
 			Data data = handlers[i];
 			Mod tested = selfTest && data.source instanceof Mod ? (Mod) data.source : null;
-			if (tested != null && SelfTest.handlerDisabled(tested)) {
+			if (tested != null && (!tested.isToggled() || SelfTest.handlerDisabled(tested))) {
 				continue;
 			}
 			boolean wasCancelled = event.isCancelled();

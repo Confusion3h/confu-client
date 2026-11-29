@@ -367,12 +367,20 @@ public class HUDMod extends Mod {
 		return (int) (width * scale);
 	}
 
+	public int getUnscaledWidth() {
+		return width;
+	}
+
 	public void setWidth(int width) {
 		this.width = width;
 	}
 
 	public int getHeight() {
 		return (int) (height * scale);
+	}
+
+	public int getUnscaledHeight() {
+		return height;
 	}
 
 	public void setHeight(int height) {
