@@ -1,5 +1,7 @@
 package me.eldodebug.soar.management.mods.impl;
 
+import java.awt.Color;
+
 import org.lwjgl.opengl.GL11;
 
 import me.eldodebug.soar.Glide;
@@ -16,16 +18,16 @@ import me.eldodebug.soar.utils.Render3DUtils;
 import me.eldodebug.soar.utils.ServerUtils;
 import me.eldodebug.soar.utils.TargetUtils;
 import net.minecraft.client.entity.AbstractClientPlayer;
-import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.network.NetHandlerPlayClient;
+import net.minecraft.network.NetworkManager;
 import net.minecraft.network.Packet;
 import net.minecraft.network.play.server.S14PacketEntity;
 import net.minecraft.network.play.server.S18PacketEntityTeleport;
 
 public class PlayerPredicatorMod extends Mod {
 
-	private Position realTargetPosition = new Position(0, 0, 0);
+	private Position realTargetPosition;
 	private AbstractClientPlayer target;
-	private boolean isActive;
 	
 	public PlayerPredicatorMod() {
 		super(TranslateText.PLAYER_PREDICATOR, TranslateText.PLAYER_PREDICATOR_DESCRIPTION, ModCategory.WORLD, "", true);
@@ -33,79 +35,73 @@ public class PlayerPredicatorMod extends Mod {
 
 	@EventTarget
 	public void onUpdate(EventUpdate event) {
-		target = TargetUtils.getTarget();
-		
-		if(target == null) {
-			isActive = true;
-			return;
-		}
-		
-		if(isActive) {
-			realTargetPosition = new Position(target.posX, target.posY, target.posZ);
-			isActive = false;
+		AbstractClientPlayer selected = TargetUtils.getTarget();
+		if (selected != target) {
+			target = selected;
+			realTargetPosition = target == null ? null : new Position(target.posX, target.posY, target.posZ);
 		}
 	}
-	
+
 	@EventTarget
 	public void onReceivePacket(EventReceivePacket event) {
-		
 		Packet<?> packet = event.getPacket();
-		
-		if(target == null) {
+		if (!(packet instanceof S14PacketEntity) && !(packet instanceof S18PacketEntityTeleport)) {
 			return;
 		}
-		
-		if(packet instanceof S14PacketEntity) {
-			
-            S14PacketEntity s14PacketEntity = ((S14PacketEntity) packet);
-            IMixinS14PacketEntity iS14PacketEntity = (IMixinS14PacketEntity) s14PacketEntity;
-            
-            if (iS14PacketEntity.getEntityId() == target.getEntityId()) {
-                realTargetPosition.x += iS14PacketEntity.getPosX() / 32D;
-                realTargetPosition.y += iS14PacketEntity.getPosY() / 32D;
-                realTargetPosition.z += iS14PacketEntity.getPosZ() / 32D;
-            }
-		} else if(packet instanceof S18PacketEntityTeleport) {
-			
-			S18PacketEntityTeleport s18PacketEntityTeleport = (S18PacketEntityTeleport) packet;
-			
-			realTargetPosition = new Position(s18PacketEntityTeleport.getX() / 32D, s18PacketEntityTeleport.getY() / 32D, s18PacketEntityTeleport.getZ() / 32D);
-		}
+		NetworkManager connection = event.getConnection();
+		mc.addScheduledTask(() -> {
+			NetHandlerPlayClient handler = mc.getNetHandler();
+			if (!isToggled() || target == null || handler == null || handler.getNetworkManager() != connection
+					|| target.worldObj != mc.theWorld) {
+				return;
+			}
+			if (packet instanceof S14PacketEntity) {
+				IMixinS14PacketEntity move = (IMixinS14PacketEntity) packet;
+				if (move.getEntityId() == target.getEntityId()) {
+					realTargetPosition.x += move.getPosX() / 32D;
+					realTargetPosition.y += move.getPosY() / 32D;
+					realTargetPosition.z += move.getPosZ() / 32D;
+				}
+			} else {
+				S18PacketEntityTeleport teleport = (S18PacketEntityTeleport) packet;
+				if (teleport.getEntityId() == target.getEntityId()) {
+					realTargetPosition = new Position(teleport.getX() / 32D, teleport.getY() / 32D, teleport.getZ() / 32D);
+				}
+			}
+		});
 	}
-	
+
 	@EventTarget
 	public void onRender3D(EventRender3D event) {
-		
-		if(target == null) {
+		if (target == null || mc.thePlayer == null || target.worldObj != mc.theWorld || ServerUtils.isHypixel()
+				|| realTargetPosition.squareDistanceTo(target.posX, target.posY, target.posZ) <= 0.00001) {
 			return;
 		}
-		
-		if (realTargetPosition.squareDistanceTo(target.posX, target.posY, target.posZ) > 0.00001 && !ServerUtils.isHypixel()) {
-			
-	        GlStateManager.pushMatrix();
-	        GlStateManager.pushAttrib();
-	        GlStateManager.enableBlend();
-	        GlStateManager.disableTexture2D();
-	        GlStateManager.disableLighting();
-	        GL11.glDepthMask(false);
 
-	        double expand = 0.14;
-
-	        ColorUtils.setColor(ColorUtils.applyAlpha(Glide.getInstance().getColorManager().getCurrentColor().getInterpolateColor(0), 80).getRGB());
-	        
-	        Render3DUtils.drawBoundingBox(mc.thePlayer.getEntityBoundingBox().offset(-mc.thePlayer.posX, -mc.thePlayer.posY, -mc.thePlayer.posZ).
-	                offset(realTargetPosition.x, realTargetPosition.y, realTargetPosition.z).expand(expand, expand, expand));
-
-	        GlStateManager.enableTexture2D();
-	        GlStateManager.enableLighting();
-	        GlStateManager.disableBlend();
-	        GL11.glDepthMask(true);
-	        GlStateManager.popAttrib();
-	        GlStateManager.popMatrix();
-	        GlStateManager.resetColor();
+		Color color = Glide.getInstance().getColorManager().getCurrentColor().getInterpolateColor(0);
+		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_CURRENT_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
+		try {
+			GL11.glEnable(GL11.GL_BLEND);
+			GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+			GL11.glDisable(GL11.GL_TEXTURE_2D);
+			GL11.glDisable(GL11.GL_LIGHTING);
+			GL11.glDepthMask(false);
+			ColorUtils.setRawColor(color, 80 / 255f);
+			Render3DUtils.drawBoundingBox(mc.thePlayer.getEntityBoundingBox()
+					.offset(-mc.thePlayer.posX, -mc.thePlayer.posY, -mc.thePlayer.posZ)
+					.offset(realTargetPosition.x, realTargetPosition.y, realTargetPosition.z).expand(0.14, 0.14, 0.14));
+		} finally {
+			GL11.glPopAttrib();
 		}
 	}
-	
+
+	@Override
+	public void onDisable() {
+		target = null;
+		realTargetPosition = null;
+		super.onDisable();
+	}
+
 	private class Position {
 		
 		private double x, y, z;

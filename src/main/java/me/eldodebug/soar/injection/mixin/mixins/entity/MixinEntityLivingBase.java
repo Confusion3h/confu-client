@@ -28,7 +28,9 @@ public abstract class MixinEntityLivingBase extends Entity implements IMixinEnti
 
     @Inject(method = "onEntityUpdate", at = @At("TAIL"))
     public void onEntityUpdate(CallbackInfo ci) {
-    	new EventLivingUpdate((EntityLivingBase) (Object) this).call();
+        if (worldObj.isRemote) {
+			new EventLivingUpdate((EntityLivingBase) (Object) this).call();
+		}
     }
     
 	@Inject(method = "getArmSwingAnimationEnd", at = @At("HEAD"), cancellable = true)
@@ -36,7 +38,7 @@ public abstract class MixinEntityLivingBase extends Entity implements IMixinEnti
 		
 		SlowSwingMod mod = SlowSwingMod.getInstance();
 		
-		if(mod.isToggled()) {
+		if (worldObj.isRemote && mod != null && mod.isToggled()) {
 			cir.setReturnValue(mod.getDelaySetting().getValueInt());
 		}
 	}
