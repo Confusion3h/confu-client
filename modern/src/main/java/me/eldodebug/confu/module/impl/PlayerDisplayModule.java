@@ -45,11 +45,14 @@ public final class PlayerDisplayModule extends NvgHudModule {
 
 		RenderSystem.enableDepthTest();
 		mc.getEntityRenderDispatcher().setRenderShadows(false);
-		mc.getEntityRenderDispatcher().render(player, 0D, 0D, 0D, 0F, partial, matrices, immediate,
-				LightmapTextureManager.MAX_LIGHT_COORDINATE);
-		immediate.draw();
-		mc.getEntityRenderDispatcher().setRenderShadows(true);
-		RenderSystem.disableDepthTest();
-		matrices.pop();
+		try {
+			mc.getEntityRenderDispatcher().render(player, 0D, 0D, 0D, 0F, partial, matrices, immediate,
+					LightmapTextureManager.MAX_LIGHT_COORDINATE);
+			immediate.draw();
+		} finally {
+			mc.getEntityRenderDispatcher().setRenderShadows(true);
+			RenderSystem.disableDepthTest();
+			matrices.pop();
+		}
 	}
 }
