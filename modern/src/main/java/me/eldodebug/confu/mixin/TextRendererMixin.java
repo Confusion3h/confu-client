@@ -24,4 +24,20 @@ public abstract class TextRendererMixin {
 			return text;
 		}
 	}
+
+	/** Chat, tab list and every Text draw go through the OrderedText path. */
+	@ModifyVariable(
+			method = "drawInternal(Lnet/minecraft/text/OrderedText;FFIZLorg/joml/Matrix4f;Lnet/minecraft/client/render/VertexConsumerProvider;Lnet/minecraft/client/font/TextRenderer$TextLayerType;II)I",
+			at = @At("HEAD"), argsOnly = true, ordinal = 0)
+	private net.minecraft.text.OrderedText confu$protectOrdered(net.minecraft.text.OrderedText text) {
+		ConfuClient client = ConfuClient.get();
+		if (client == null || client.modules() == null) {
+			return text;
+		}
+		try {
+			return client.modules().get(NameProtectModule.class).protect(text);
+		} catch (RuntimeException e) {
+			return text;
+		}
+	}
 }
