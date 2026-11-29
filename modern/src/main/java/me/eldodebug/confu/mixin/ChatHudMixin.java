@@ -129,7 +129,9 @@ public abstract class ChatHudMixin {
 			minemen = ConfuClient.get().modules().get(MinemenModule.class);
 		} catch (RuntimeException ignored) {
 		}
-		if (minemen != null && minemen.autoPlay() && ChatUtil.hasClickCommand(message, "/requeue") && client.player != null) {
+		if (minemen != null && minemen.autoPlay() && ChatUtil.hasClickCommand(message, "/requeue") && client.player != null
+				&& client.getCurrentServerEntry() != null && client.getCurrentServerEntry().address != null
+				&& client.getCurrentServerEntry().address.toLowerCase(java.util.Locale.ROOT).contains("minemen")) {
 			client.player.networkHandler.sendChatCommand("requeue");
 		}
 
