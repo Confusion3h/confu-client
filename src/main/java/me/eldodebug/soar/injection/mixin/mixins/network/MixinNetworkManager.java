@@ -33,7 +33,7 @@ public class MixinNetworkManager {
 	@Inject(method = "channelRead0", at = @At("HEAD"), cancellable = true)
     public void preChannelRead0(ChannelHandlerContext context, Packet<?> packet, CallbackInfo ci) {
 		
-		EventReceivePacket event = new EventReceivePacket(packet);
+		EventReceivePacket event = new EventReceivePacket(packet, (NetworkManager) (Object) this);
 		event.call();
 		
 		if(event.isCancelled()) {
