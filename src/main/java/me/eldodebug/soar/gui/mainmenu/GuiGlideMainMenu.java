@@ -9,6 +9,7 @@ import me.eldodebug.soar.utils.Sound;
 import org.lwjgl.input.Mouse;
 
 import me.eldodebug.soar.Glide;
+import me.eldodebug.soar.gui.CarpyyWelcomeScreen;
 import me.eldodebug.soar.gui.mainmenu.impl.BackgroundScene;
 import me.eldodebug.soar.gui.mainmenu.impl.MainScene;
 import me.eldodebug.soar.management.event.impl.EventRenderNotification;
@@ -131,6 +132,10 @@ public class GuiGlideMainMenu extends GuiScreen {
 	
 	private void drawButtons(int mouseX, int mouseY, ScaledResolution sr, NanoVGManager nvg) {
 		
+		if (isDoneBackgroundAnimation()) {
+			CarpyyWelcomeScreen.drawReplayButton(nvg, mouseX, mouseY);
+		}
+
 		closeFocusAnimation.setAnimation(MouseUtils.isInside(mouseX, mouseY, sr.getScaledWidth() - 28, 6, 22, 22) ? 1.0F : 0.0F, 16);
 		
 		nvg.drawRoundedRect(sr.getScaledWidth() - 28, 6, 22, 22, 4, this.getBackgroundColor());
@@ -175,6 +180,11 @@ public class GuiGlideMainMenu extends GuiScreen {
 		boolean isFirstLogin = instance.isFirstLogin();
 		
 		if(mouseButton == 0 && !isFirstLogin) {
+			if (isDoneBackgroundAnimation() && CarpyyWelcomeScreen.isReplayClicked(mouseX, mouseY)) {
+				mc.displayGuiScreen(new CarpyyWelcomeScreen(this));
+				return;
+			}
+
 			
 			if(MouseUtils.isInside(mouseX, mouseY, sr.getScaledWidth() - 28, 6, 22, 22)) {
 				mc.shutdown();

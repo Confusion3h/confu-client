@@ -9,6 +9,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import me.eldodebug.soar.injection.interfaces.IMixinEntityPlayer;
 import me.eldodebug.soar.injection.interfaces.IMixinRenderPlayer;
+import me.eldodebug.soar.management.cosmetic.CosmeticRegistry;
 import me.eldodebug.soar.management.event.impl.EventRenderPlayer;
 import me.eldodebug.soar.management.mods.impl.Skin3DMod;
 import me.eldodebug.soar.management.mods.impl.skin3d.layers.BodyLayerFeatureRenderer;
@@ -42,6 +43,11 @@ public abstract class MixinRenderPlayer  extends RendererLivingEntity<AbstractCl
         headLayer = new HeadLayerFeatureRenderer((RenderPlayer)(Object)this);
         bodyLayer = new BodyLayerFeatureRenderer((RenderPlayer)(Object)this);
         addLayer(new CustomCapeRenderLayer((RenderPlayer)(Object)this, getMainModel()));
+    }
+
+    @Inject(method = "<init>(Lnet/minecraft/client/renderer/entity/RenderManager;Z)V", at = @At("RETURN"))
+    private void addCosmetics(CallbackInfo info) {
+        addLayer(new CosmeticRegistry((RenderPlayer)(Object)this));
     }
     
     @Inject(method = "setModelVisibilities", at = @At("HEAD"))
