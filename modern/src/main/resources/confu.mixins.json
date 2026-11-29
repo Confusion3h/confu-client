@@ -33,6 +33,7 @@
     "LightmapTextureManagerMixin",
     "LivingEntityMixin",
     "LivingEntityRendererInvoker",
+    "InGameHudTooltipAccessor",
     "MinecraftClientFramebufferAccessor",
     "MinecraftClientMixin",
     "MouseMixin",

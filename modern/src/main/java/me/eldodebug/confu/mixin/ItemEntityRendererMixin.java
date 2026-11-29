@@ -81,7 +81,8 @@ public abstract class ItemEntityRendererMixin {
 		if (physics == null || !physics.isEnabled() || entity.isOnGround()) {
 			return;
 		}
-		float angle = System.currentTimeMillis() % (360 * 20) / (4.5F - physics.speed());
+		// Wrap after dividing so the angle stays continuous for every speed (was a snap at 7200 ms).
+		float angle = (float) ((System.currentTimeMillis() / (double) (4.5F - physics.speed())) % 360.0);
 		matrices.multiply(RotationAxis.of(new Vector3f(1F, 1F, 1F)).rotationDegrees(angle));
 	}
 }

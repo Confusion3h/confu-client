@@ -40,8 +40,8 @@ public final class MouseStrokesModule extends NvgHudModule {
 		float px = cx, py = cy;
 		for (int i = 0; i < pointsX.length; i++) {
 			int j = (idx + i) % pointsX.length;
-			float nx = px + pointsX[j] * 0.05F;
-			float ny = py + pointsY[j] * 0.05F;
+			float nx = net.minecraft.util.math.MathHelper.clamp(px + pointsX[j] * 0.05F, 0F, s - 1.5F);
+			float ny = net.minecraft.util.math.MathHelper.clamp(py + pointsY[j] * 0.05F, 0F, s - 1.5F);
 			this.drawRect(nx, ny, 1.5F, 1.5F, getFontColor(80 + i * 4));
 			px = nx;
 			py = ny;

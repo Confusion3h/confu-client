@@ -39,7 +39,8 @@ public final class JumpCircleModule extends Module {
 	public void onTick() {
 		if (mc.player == null) return;
 		boolean onGround = mc.player.isOnGround();
-		if (wasOnGround && !onGround) {
+		// Only real jumps (upward take-off), not walking off a ledge.
+		if (wasOnGround && !onGround && mc.player.getVelocity().y > 0.1) {
 			circles.add(new Circle(mc.player.getPos()));
 		}
 		wasOnGround = onGround;
@@ -71,6 +72,7 @@ public final class JumpCircleModule extends Module {
 			}
 			tess.draw();
 		}
+		RenderSystem.lineWidth(1F);
 		RenderSystem.disableBlend();
 	}
 

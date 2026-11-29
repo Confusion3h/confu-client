@@ -44,7 +44,12 @@ public final class ItemInfoModule extends Module {
 		int width = mc.getWindow().getScaledWidth();
 		int height = mc.getWindow().getScaledHeight();
 		int x = (width / 2) - (mc.textRenderer.getWidth(text) / 2);
-		context.drawText(mc.textRenderer, text, x, height - addY - 1, 0xFFFFFFFF, true);
+		int fade = ((me.eldodebug.confu.mixin.InGameHudTooltipAccessor) mc.inGameHud).confu$heldItemTooltipFade();
+		int alpha = Math.min(255, (int) (fade * 256.0F / 10.0F));
+		if (alpha <= 4 || mc.options.hudHidden) { // text alpha below 4 renders opaque
+			return;
+		}
+		context.drawText(mc.textRenderer, text, x, height - addY - 1, 0xFFFFFF | (alpha << 24), true);
 	}
 
 	private String potionEffects(ItemStack stack) {

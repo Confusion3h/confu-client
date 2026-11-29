@@ -22,7 +22,7 @@ public final class BlockInfoModule extends NvgHudModule {
 	@Override
 	public void onTick() {
 		if (isEditing() || mc.world == null) {
-			state = null;
+			state = net.minecraft.block.Blocks.STONE.getDefaultState();
 			label = "Stone";
 			return;
 		}
@@ -47,9 +47,10 @@ public final class BlockInfoModule extends NvgHudModule {
 
 	@Override
 	protected void drawVanilla(DrawContext context, int px, int py, float scale) {
-		ItemStack stack = state == null
-				? new ItemStack(net.minecraft.item.Items.STONE)
-				: state.getBlock().asItem().getDefaultStack();
+		if (state == null) {
+			return; // looking at air: no icon (was a stone placeholder)
+		}
+		ItemStack stack = state.getBlock().asItem().getDefaultStack();
 		MatrixStack m = context.getMatrices();
 		m.push();
 		m.translate(px, py, 0);

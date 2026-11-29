@@ -23,8 +23,13 @@ public final class HorseStatsModule extends NvgHudModule {
 		String speed = "Speed: 0.0 b/s";
 		String jump = "Jump: 0.0 Blocks";
 		HitResult hit = mc.crosshairTarget;
-		if (hit instanceof EntityHitResult ehr && ehr.getEntity() instanceof HorseEntity horse
-				&& mc.player != null && !mc.player.hasVehicle()) {
+		HorseEntity horse = null;
+		if (mc.player != null && mc.player.getVehicle() instanceof HorseEntity ridden) {
+			horse = ridden; // riding: show the mount's stats
+		} else if (hit instanceof EntityHitResult ehr && ehr.getEntity() instanceof HorseEntity looked) {
+			horse = looked;
+		}
+		if (horse != null) {
 			double base = horse.getAttributeValue(EntityAttributes.GENERIC_MOVEMENT_SPEED);
 			speed = "Speed: " + df.format(base * 43.1703703704f) + " b/s";
 			jump = "Jump: " + df.format(horse.getJumpStrength() * 5.5) + " Blocks";

@@ -66,7 +66,10 @@ public final class BlockOverlayModule extends Module {
 		Vec3d cam = ctx.camera().getPos();
 		box = box.offset(-cam.x, -cam.y, -cam.z);
 		Color accent = Glide.getInstance().getColorManager().getCurrentColor().getInterpolateColor();
-		int a = Math.max(30, (int) (outlineAlpha.getFloat() * 255));
+		int a = Math.round(outlineAlpha.getFloat() * 255);
+		if (a <= 0) {
+			return;
+		}
 		Matrix4f matrix = ctx.matrixStack().peek().getPositionMatrix();
 		Tessellator tess = Tessellator.getInstance();
 		BufferBuilder buf = tess.getBuffer();
@@ -78,6 +81,7 @@ public final class BlockOverlayModule extends Module {
 		buf.begin(VertexFormat.DrawMode.DEBUG_LINES, VertexFormats.POSITION_COLOR);
 		lineBox(buf, matrix, box, accent.getRed(), accent.getGreen(), accent.getBlue(), a);
 		tess.draw();
+		RenderSystem.lineWidth(1F);
 		RenderSystem.enableCull();
 		RenderSystem.disableBlend();
 	}

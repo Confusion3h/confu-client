@@ -29,6 +29,9 @@ public final class PlayerListModule extends NvgHudModule {
 		if (mc.getNetworkHandler() != null) {
 			for (PlayerListEntry playerInfo : mc.getNetworkHandler().getPlayerList()) {
 				if (playerInfo != null && playerInfo.getProfile() != null) {
+					if (prevIndex >= max.getInt()) {
+						break; // checked before drawing so at most `max` rows are shown
+					}
 					String name = playerInfo.getProfile().getName();
 					float width = this.getTextWidth(name, 9, getHudFont(2)) + 26;
 					if (width > maxName) {
@@ -38,12 +41,6 @@ public final class PlayerListModule extends NvgHudModule {
 						this.drawPlayerHead(playerInfo.getSkinTexture(), 5.5F, offsetY, 12, 12, 2.5F);
 					}
 					this.drawText(name, 20, offsetY + 2.5F, 9, getHudFont(1));
-
-					if (prevIndex > max.getInt()) {
-						prevIndex++;
-						index = prevIndex;
-						break;
-					}
 
 					prevIndex++;
 					offsetY += 15;
