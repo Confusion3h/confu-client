@@ -2,6 +2,9 @@ package me.eldodebug.soar.management.language;
 
 public enum TranslateText {
 
+	CARPYY_TITLE("text.carpyy.title"), CARPYY_MESSAGE("text.carpyy.message"),
+	CARPYY_REPLAY("text.carpyy.replay"), CARPYY_OK("text.carpyy.ok"),
+
 	FPS_DISPLAY("text.fpsdisplay.name"), FPS_DISPLAY_DESCRIPTION("text.fpsdisplay.description"),
 	CLOCK("text.clock.name"), CLOCK_DESCRIPTION("text.clock.description"),
 	POTION_COUNTER("text.potioncounter.name"), POTION_COUNTER_DESCRIPTION("text.potioncounter.description"),

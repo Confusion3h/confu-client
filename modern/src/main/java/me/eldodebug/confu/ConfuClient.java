@@ -1,6 +1,8 @@
 package me.eldodebug.confu;
 
 import me.eldodebug.confu.config.ConfuConfig;
+import me.eldodebug.confu.cosmetic.CosmeticRegistry;
+import me.eldodebug.soar.gui.CarpyyWelcomeScreen;
 import me.eldodebug.confu.lang.Lang;
 import me.eldodebug.confu.module.ModuleManager;
 import me.eldodebug.confu.module.impl.*;
@@ -201,6 +203,7 @@ public class ConfuClient implements ClientModInitializer {
 		// 1.8.9 GUI texts (TranslateText) follow the saved language from the first frame on
 		me.eldodebug.soar.Glide.getInstance().getLanguageManager();
 
+		CosmeticRegistry.register();
 		ClientTickEvents.END_CLIENT_TICK.register(this::onClientTick);
 		// 1.8.9 GlideHandler.onJoinServer: a profile with a server IP loads itself on join
 		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
@@ -227,6 +230,7 @@ public class ConfuClient implements ClientModInitializer {
 			}
 		}
 		modules.tick();
+		CarpyyWelcomeScreen.showWhenReady();
 	}
 
 	public void saveConfig() {
