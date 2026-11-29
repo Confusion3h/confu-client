@@ -34,7 +34,8 @@ public class ScreenStencil {
 		if (fb == null) {
 			fbWidth = mc.displayWidth();
 			fbHeight = mc.displayHeight();
-			fb = NanoVGGL3.nvgluCreateFramebuffer(nvg.getContext(), mc.displayWidth(), mc.displayHeight(), 0);
+			// GL framebuffers are bottom-up while Minecraft draws top-down: without FLIPY the map lands outside the clip and the minimap shows an empty panel
+			fb = NanoVGGL3.nvgluCreateFramebuffer(nvg.getContext(), mc.displayWidth(), mc.displayHeight(), NanoVG.NVG_IMAGE_FLIPY);
 		}
 
 		NanoVGGL3.nvgluBindFramebuffer(nvg.getContext(), fb);
