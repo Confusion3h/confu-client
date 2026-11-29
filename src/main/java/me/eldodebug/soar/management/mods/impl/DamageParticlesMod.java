@@ -113,30 +113,17 @@ public class DamageParticlesMod extends Mod {
 			double scale = 0.03;
 			GlStateManager.scale(-scale, -scale, scale);
 
-	        GL11.glDisable(2929);
-	        GL11.glEnable(3042);
-	        GL11.glDisable(3553);
-	        GL11.glBlendFunc(770, 771);
-	        GL11.glDepthMask(true);
-	        GL11.glEnable(2848);
-	        GL11.glHint(3154, 4354);
-	        GL11.glHint(3155, 4354);
-	        GL11.glEnable(3553);
-	        GL11.glDisable(3042);
-	        GL11.glEnable(2929);
-	        GL11.glDisable(2848);
-	        GL11.glHint(3154, 4352);
-	        GL11.glHint(3155, 4352);
-	        
-			GL11.glDepthMask(false);
-			fr.drawStringWithShadow(particle.text, -(mc.fontRendererObj.getStringWidth(particle.text) / 2), -(mc.fontRendererObj.FONT_HEIGHT - 1), 0);
-			GL11.glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
-			GL11.glDepthMask(true);
-
-			GlStateManager.doPolygonOffset(1.0F, 1500000.0F);
-			GlStateManager.disablePolygonOffset();
-
-			GlStateManager.popMatrix();
+			boolean depthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
+			try {
+				GlStateManager.depthMask(false);
+				fr.drawStringWithShadow(particle.text, -(fr.getStringWidth(particle.text) / 2), -(fr.FONT_HEIGHT - 1), 0);
+			} finally {
+				GlStateManager.depthMask(depthMask);
+				GlStateManager.color(1, 1, 1, 1);
+				GlStateManager.doPolygonOffset(0, 0);
+				GlStateManager.disablePolygonOffset();
+				GlStateManager.popMatrix();
+			}
 		}
 	}
 	

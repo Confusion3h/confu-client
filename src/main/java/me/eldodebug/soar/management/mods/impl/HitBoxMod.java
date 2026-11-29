@@ -13,7 +13,6 @@ import me.eldodebug.soar.management.mods.Mod;
 import me.eldodebug.soar.management.mods.ModCategory;
 import me.eldodebug.soar.management.mods.settings.impl.BooleanSetting;
 import me.eldodebug.soar.management.mods.settings.impl.NumberSetting;
-import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderGlobal;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
@@ -23,6 +22,8 @@ import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.Vec3;
 
 public class HitBoxMod extends Mod {
+
+	private static HitBoxMod instance;
 
 	private Color eyeHeightColor = Color.RED;
 	private Color lookVectorColor = Color.BLUE;
@@ -37,6 +38,11 @@ public class HitBoxMod extends Mod {
 	
 	public HitBoxMod() {
 		super(TranslateText.HITBOX, TranslateText.HITBOX_DESCRIPTION, ModCategory.RENDER);
+		instance = this;
+	}
+
+	public static HitBoxMod getInstance() {
+		return instance;
 	}
 
 	@EventTarget
@@ -50,69 +56,52 @@ public class HitBoxMod extends Mod {
 			return;
 		}
 
-		GlStateManager.depthMask(false);
-		GlStateManager.disableTexture2D();
-		GlStateManager.disableLighting();
-		GlStateManager.disableCull();
-		GlStateManager.enableBlend();
-		GL11.glLineWidth(lineWidthSetting.getValueFloat());
-		
-		if(boundingBoxSetting.isToggled()) {
-			AxisAlignedBB box = event.getEntity().getEntityBoundingBox();
-			AxisAlignedBB offsetBox = new AxisAlignedBB(box.minX - event.getEntity().posX + event.getX(),
-					box.minY - event.getEntity().posY + event.getY(), box.minZ - event.getEntity().posZ + event.getZ(),
-					box.maxX - event.getEntity().posX + event.getX(), box.maxY - event.getEntity().posY + event.getY(),
-					box.maxZ - event.getEntity().posZ + event.getZ());
-			Color boundingBoxColor = colorSetting.getColor();
-			RenderGlobal.drawOutlinedBoundingBox(offsetBox, boundingBoxColor.getRed(), boundingBoxColor.getGreen(), boundingBoxColor.getBlue(), (int) (alphaSetting.getValue() * 255));
-		}
-		
-		if(eyeHeightSetting.isToggled() && event.getEntity() instanceof EntityLivingBase) {
-			RenderGlobal.drawOutlinedBoundingBox(
-					new AxisAlignedBB(event.getX() - half, event.getY() + event.getEntity().getEyeHeight() - 0.009999999776482582D,
-							event.getZ() - half, event.getX() + half,
-							event.getY() + event.getEntity().getEyeHeight() + 0.009999999776482582D, event.getZ() + half),
-					eyeHeightColor.getRed(), eyeHeightColor.getGreen(), eyeHeightColor.getBlue(),
-					(int) (alphaSetting.getValue() * 255));
-		}
-		
-		if(lookVectorSetting.isToggled()) {
-			
-			Tessellator tessellator = Tessellator.getInstance();
-			WorldRenderer worldrenderer = tessellator.getWorldRenderer();
-			
-			Vec3 look = event.getEntity().getLook(event.getPartialTicks());
-			worldrenderer.begin(3, DefaultVertexFormats.POSITION_COLOR);
-			worldrenderer.pos(event.getX(), event.getY() + event.getEntity().getEyeHeight(), event.getZ()).color(0, 0, 255, 255)
-					.endVertex();
-			worldrenderer.pos(event.getX() + look.xCoord * 2,
-					event.getY() + event.getEntity().getEyeHeight() + look.yCoord * 2, event.getZ() + look.zCoord * 2)
-					.color(lookVectorColor.getRed(), lookVectorColor.getGreen(), lookVectorColor.getBlue(), (int) (alphaSetting.getValue() * 255)).endVertex();
-			tessellator.draw();
-		}
-		
-		GlStateManager.enableTexture2D();
-		GlStateManager.enableLighting();
-		GlStateManager.enableCull();
-		GlStateManager.disableBlend();
-		GlStateManager.depthMask(true);
-	}
-	
-	@Override
-	public void onEnable() {
-		super.onEnable();
-		
-		if(mc.getRenderManager() != null) {
-			mc.getRenderManager().setDebugBoundingBox(true);
-		}
-	}
-	
-	@Override
-	public void onDisable() {
-		super.onDisable();
-		
-		if(mc.getRenderManager() != null) {
-			mc.getRenderManager().setDebugBoundingBox(false);
+		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT
+				| GL11.GL_CURRENT_BIT | GL11.GL_LINE_BIT);
+		try {
+			GL11.glDepthMask(false);
+			GL11.glDisable(GL11.GL_TEXTURE_2D);
+			GL11.glDisable(GL11.GL_LIGHTING);
+			GL11.glDisable(GL11.GL_CULL_FACE);
+			GL11.glEnable(GL11.GL_BLEND);
+			GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+			GL11.glLineWidth(lineWidthSetting.getValueFloat());
+
+			if(boundingBoxSetting.isToggled()) {
+				AxisAlignedBB box = event.getEntity().getEntityBoundingBox();
+				AxisAlignedBB offsetBox = new AxisAlignedBB(box.minX - event.getEntity().posX + event.getX(),
+						box.minY - event.getEntity().posY + event.getY(), box.minZ - event.getEntity().posZ + event.getZ(),
+						box.maxX - event.getEntity().posX + event.getX(), box.maxY - event.getEntity().posY + event.getY(),
+						box.maxZ - event.getEntity().posZ + event.getZ());
+				Color boundingBoxColor = colorSetting.getColor();
+				RenderGlobal.drawOutlinedBoundingBox(offsetBox, boundingBoxColor.getRed(), boundingBoxColor.getGreen(), boundingBoxColor.getBlue(), (int) (alphaSetting.getValue() * 255));
+			}
+
+			if(eyeHeightSetting.isToggled() && event.getEntity() instanceof EntityLivingBase) {
+				RenderGlobal.drawOutlinedBoundingBox(
+						new AxisAlignedBB(event.getX() - half, event.getY() + event.getEntity().getEyeHeight() - 0.009999999776482582D,
+								event.getZ() - half, event.getX() + half,
+								event.getY() + event.getEntity().getEyeHeight() + 0.009999999776482582D, event.getZ() + half),
+						eyeHeightColor.getRed(), eyeHeightColor.getGreen(), eyeHeightColor.getBlue(),
+						(int) (alphaSetting.getValue() * 255));
+			}
+
+			if(lookVectorSetting.isToggled()) {
+
+				Tessellator tessellator = Tessellator.getInstance();
+				WorldRenderer worldrenderer = tessellator.getWorldRenderer();
+
+				Vec3 look = event.getEntity().getLook(event.getPartialTicks());
+				worldrenderer.begin(3, DefaultVertexFormats.POSITION_COLOR);
+				worldrenderer.pos(event.getX(), event.getY() + event.getEntity().getEyeHeight(), event.getZ()).color(0, 0, 255, (int) (alphaSetting.getValue() * 255))
+						.endVertex();
+				worldrenderer.pos(event.getX() + look.xCoord * 2,
+						event.getY() + event.getEntity().getEyeHeight() + look.yCoord * 2, event.getZ() + look.zCoord * 2)
+						.color(lookVectorColor.getRed(), lookVectorColor.getGreen(), lookVectorColor.getBlue(), (int) (alphaSetting.getValue() * 255)).endVertex();
+				tessellator.draw();
+			}
+		} finally {
+			GL11.glPopAttrib();
 		}
 	}
 }
