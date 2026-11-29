@@ -31,7 +31,6 @@ public final class EntityCullingModule extends Module {
 
 	private static EntityCullingModule instance;
 	private static final Map<UUID, OcclusionQuery> queries = new HashMap<>();
-	private static Boolean supportNewGl;
 
 	public static boolean shouldPerformCulling;
 
@@ -87,10 +86,6 @@ public final class EntityCullingModule extends Module {
 				continue;
 			}
 			remove.add(query.uuid);
-			if (query.nextQuery != 0) {
-				GL15.glDeleteQueries(query.nextQuery);
-				query.nextQuery = 0;
-			}
 		}
 		for (UUID uuid : remove) {
 			queries.remove(uuid);
@@ -99,12 +94,6 @@ public final class EntityCullingModule extends Module {
 
 	@Override
 	protected void onDisable() {
-		for (OcclusionQuery query : queries.values()) {
-			if (query.nextQuery != 0) {
-				GL15.glDeleteQueries(query.nextQuery);
-				query.nextQuery = 0;
-			}
-		}
 		queries.clear();
 	}
 
@@ -116,83 +105,59 @@ public final class EntityCullingModule extends Module {
 		long delay = mod.delayMillis();
 		long now = TimeUnit.NANOSECONDS.toMillis(System.nanoTime());
 		for (OcclusionQuery query : queries.values()) {
-			if (query.nextQuery != 0) {
-				if (GL15.glGetQueryObjecti(query.nextQuery, GL15.GL_QUERY_RESULT_AVAILABLE) != 0) {
-					query.occluded = GL15.glGetQueryObjecti(query.nextQuery, GL15.GL_QUERY_RESULT) == 0;
-					GL15.glDeleteQueries(query.nextQuery);
-					query.nextQuery = 0;
-				}
-			}
-			if (query.nextQuery == 0 && now - query.executionTime > delay) {
+			if (now - query.executionTime > delay) {
 				query.executionTime = now;
 				query.refresh = true;
 			}
 		}
 	}
 
+	/**
+	 * 1.8.9 issued GL occlusion queries; on 1.20.1 the query box never produced samples in the
+	 * entity pass, so every entity read as occluded. Visibility is now a CPU line-of-sight test
+	 * from the camera to the box centre and corners through opaque full blocks, refreshed every delay.
+	 */
 	public static boolean checkEntity(Entity entity, MatrixStack matrices) {
 		OcclusionQuery query = queries.computeIfAbsent(entity.getUuid(), OcclusionQuery::new);
-
 		if (query.refresh) {
-			int id = GL15.glGenQueries();
-			if (id == 0) {
-				query.refresh = false;
-				return query.occluded;
-			}
-			query.nextQuery = id;
 			query.refresh = false;
-			int mode = supportsNewGl() ? GL33.GL_ANY_SAMPLES_PASSED : GL15.GL_SAMPLES_PASSED;
-			GL15.glBeginQuery(mode, id);
-			Vec3d camera = mc().gameRenderer.getCamera().getPos();
-			drawSelectionBoundingBox(entity.getBoundingBox()
-					.expand(0.2, 0.2, 0.2)
-					.offset(-camera.x, -camera.y, -camera.z), matrices);
-			GL15.glEndQuery(mode);
+			query.occluded = !visible(entity);
 		}
-
 		return query.occluded;
 	}
 
-	private static void drawSelectionBoundingBox(Box box, MatrixStack matrices) {
-		RenderSystem.disableCull();
-		RenderSystem.depthMask(false);
-		RenderSystem.colorMask(false, false, false, false);
-		RenderSystem.setShader(GameRenderer::getPositionProgram);
-		RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
-
-		BufferBuilder buffer = Tessellator.getInstance().getBuffer();
-		buffer.begin(VertexFormat.DrawMode.TRIANGLE_STRIP, VertexFormats.POSITION);
-		Matrix4f matrix = matrices.peek().getPositionMatrix();
-		buffer.vertex(matrix, (float) box.maxX, (float) box.maxY, (float) box.maxZ);
-		buffer.vertex(matrix, (float) box.maxX, (float) box.maxY, (float) box.minZ);
-		buffer.vertex(matrix, (float) box.minX, (float) box.maxY, (float) box.maxZ);
-		buffer.vertex(matrix, (float) box.minX, (float) box.maxY, (float) box.minZ);
-		buffer.vertex(matrix, (float) box.minX, (float) box.minY, (float) box.maxZ);
-		buffer.vertex(matrix, (float) box.minX, (float) box.minY, (float) box.minZ);
-		buffer.vertex(matrix, (float) box.minX, (float) box.maxY, (float) box.minZ);
-		buffer.vertex(matrix, (float) box.minX, (float) box.minY, (float) box.minZ);
-		buffer.vertex(matrix, (float) box.maxX, (float) box.maxY, (float) box.minZ);
-		buffer.vertex(matrix, (float) box.maxX, (float) box.minY, (float) box.minZ);
-		buffer.vertex(matrix, (float) box.maxX, (float) box.maxY, (float) box.maxZ);
-		buffer.vertex(matrix, (float) box.maxX, (float) box.minY, (float) box.maxZ);
-		buffer.vertex(matrix, (float) box.minX, (float) box.maxY, (float) box.maxZ);
-		buffer.vertex(matrix, (float) box.minX, (float) box.minY, (float) box.maxZ);
-		buffer.vertex(matrix, (float) box.minX, (float) box.minY, (float) box.maxZ);
-		buffer.vertex(matrix, (float) box.maxX, (float) box.minY, (float) box.maxZ);
-		buffer.vertex(matrix, (float) box.minX, (float) box.minY, (float) box.minZ);
-		buffer.vertex(matrix, (float) box.maxX, (float) box.minY, (float) box.minZ);
-		Tessellator.getInstance().draw();
-
-		RenderSystem.depthMask(true);
-		RenderSystem.colorMask(true, true, true, true);
-		RenderSystem.enableCull();
+	private static boolean visible(Entity entity) {
+		net.minecraft.client.world.ClientWorld world = mc().world;
+		if (world == null) {
+			return true;
+		}
+		Vec3d eye = mc().gameRenderer.getCamera().getPos();
+		Box box = entity.getBoundingBox().expand(0.2);
+		if (box.contains(eye)) {
+			return true;
+		}
+		double[] xs = {box.minX, box.maxX};
+		double[] ys = {box.minY, box.maxY};
+		double[] zs = {box.minZ, box.maxZ};
+		if (lineOfSight(world, eye, box.getCenter())) {
+			return true;
+		}
+		for (double x : xs) {
+			for (double y : ys) {
+				for (double z : zs) {
+					if (lineOfSight(world, eye, new Vec3d(x, y, z))) {
+						return true;
+					}
+				}
+			}
+		}
+		return false;
 	}
 
-	private static boolean supportsNewGl() {
-		if (supportNewGl == null) {
-			supportNewGl = GL.getCapabilities().OpenGL33;
-		}
-		return supportNewGl;
+	private static boolean lineOfSight(net.minecraft.client.world.ClientWorld world, Vec3d from, Vec3d to) {
+		Boolean blocked = net.minecraft.world.BlockView.raycast(from, to, world, (w, pos) ->
+				w.getBlockState(pos).isOpaqueFullCube(w, pos) ? Boolean.TRUE : null, w -> Boolean.FALSE);
+		return !blocked;
 	}
 
 	private static net.minecraft.client.MinecraftClient mc() {
@@ -202,7 +167,6 @@ public final class EntityCullingModule extends Module {
 	private static final class OcclusionQuery {
 
 		private final UUID uuid;
-		private int nextQuery;
 		private boolean refresh = true;
 		private boolean occluded;
 		private long executionTime;
