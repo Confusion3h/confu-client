@@ -4,9 +4,12 @@ import java.awt.Toolkit;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 
@@ -65,7 +68,17 @@ public class AsyncScreenshots implements Runnable {
             }
             File screenshot = reserveFile(directory);
             try {
-                Files.move(temporary, screenshot.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                try {
+                    Files.move(temporary, screenshot.toPath(), StandardCopyOption.ATOMIC_MOVE,
+                            StandardCopyOption.REPLACE_EXISTING);
+                } catch (AtomicMoveNotSupportedException e) {
+                    // Keep the reserved filename occupied even on filesystems without atomic moves.
+                    synchronized (AsyncScreenshots.class) {
+                        try (OutputStream output = Files.newOutputStream(screenshot.toPath(), StandardOpenOption.WRITE)) {
+                            Files.copy(temporary, output);
+                        }
+                    }
+                }
             } catch (IOException e) {
                 Files.deleteIfExists(screenshot.toPath());
                 throw e;

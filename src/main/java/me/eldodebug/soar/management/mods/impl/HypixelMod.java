@@ -19,6 +19,7 @@ import me.eldodebug.soar.utils.ColorUtils;
 import me.eldodebug.soar.utils.Multithreading;
 import me.eldodebug.soar.utils.ServerUtils;
 import me.eldodebug.soar.utils.TimerUtils;
+import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.client.network.NetHandlerPlayClient;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
@@ -250,14 +251,24 @@ public class HypixelMod extends Mod {
 	}
 
 	private void scheduleCommand(NetworkManager connection, int generation, String command, BooleanSetting setting, NumberSetting delay) {
-		Multithreading.schedule(() -> mc.addScheduledTask(() -> {
-			NetHandlerPlayClient handler = mc.getNetHandler();
-			if (generation == commandGeneration && isToggled() && setting.isToggled() && ServerUtils.isHypixel()
-					&& handler != null && handler.getNetworkManager() == connection && connection.isChannelOpen()
-					&& mc.theWorld != null && mc.thePlayer != null) {
-				mc.thePlayer.sendChatMessage(command);
+		mc.addScheduledTask(() -> {
+			if (!canSendCommand(connection, generation, setting)) {
+				return;
 			}
-		}), delay.getValueInt(), TimeUnit.SECONDS);
+			WorldClient world = mc.theWorld;
+			Multithreading.schedule(() -> mc.addScheduledTask(() -> {
+				if (mc.theWorld == world && canSendCommand(connection, generation, setting)) {
+					mc.thePlayer.sendChatMessage(command);
+				}
+			}), delay.getValueInt(), TimeUnit.SECONDS);
+		});
+	}
+
+	private boolean canSendCommand(NetworkManager connection, int generation, BooleanSetting setting) {
+		NetHandlerPlayClient handler = mc.getNetHandler();
+		return generation == commandGeneration && isToggled() && setting.isToggled() && ServerUtils.isHypixel()
+				&& handler != null && handler.getNetworkManager() == connection && connection.isChannelOpen()
+				&& mc.theWorld != null && mc.thePlayer != null;
 	}
 
 	@Override

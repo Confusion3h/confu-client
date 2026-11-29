@@ -14,6 +14,7 @@ import com.google.gson.JsonObject;
 
 import me.eldodebug.soar.Glide;
 import me.eldodebug.soar.management.file.FileManager;
+import me.eldodebug.soar.management.mods.impl.asyncscreenshot.AsyncScreenshots;
 import me.eldodebug.soar.utils.JsonUtils;
 import me.eldodebug.soar.utils.file.FileUtils;
 
@@ -113,8 +114,11 @@ public class ScreenshotManager {
 		
 		File screenshotDir = Glide.getInstance().getFileManager().getScreenshotDir();
 		
-		File[] captures = screenshotDir.listFiles(file -> file.isFile() && file.length() > 0
-				&& FileUtils.getExtension(file).equals("png"));
+		File[] captures;
+		synchronized (AsyncScreenshots.class) {
+			captures = screenshotDir.listFiles(file -> file.isFile() && file.length() > 0
+					&& FileUtils.getExtension(file).equals("png"));
+		}
 		if (captures != null && prevSize != captures.length) {
 			prevSize = captures.length;
 			for (File file : captures) {

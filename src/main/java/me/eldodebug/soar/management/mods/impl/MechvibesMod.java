@@ -120,7 +120,9 @@ public class MechvibesMod extends Mod {
 				loadSample(loaded, "mouse-left", "mouse");
 				loadSample(loaded, "mouse-right", "mouse");
 			} catch (Exception e) {
+				loaded.values().forEach(Sound::close);
 				GlideLogger.warn("Could not load Mechvibes sound pack " + mode + ": " + e);
+				return;
 			}
 			mc.addScheduledTask(() -> {
 				if (generation == loadGeneration && isToggled()) {
