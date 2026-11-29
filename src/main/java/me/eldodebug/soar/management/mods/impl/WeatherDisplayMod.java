@@ -7,7 +7,7 @@ import me.eldodebug.soar.management.mods.SimpleHUDMod;
 import me.eldodebug.soar.management.mods.settings.impl.BooleanSetting;
 import me.eldodebug.soar.management.nanovg.font.LegacyIcon;
 import net.minecraft.util.BlockPos;
-import net.minecraft.world.chunk.Chunk;
+
 
 public class WeatherDisplayMod extends SimpleHUDMod {
 
@@ -24,48 +24,48 @@ public class WeatherDisplayMod extends SimpleHUDMod {
 	
 	@Override
 	public String getText() {
-		
-		String biome = "";
-		String prefix = "Weather: ";
-		Chunk chunk = mc.theWorld.getChunkFromBlockCoords(new BlockPos(mc.thePlayer));
-		biome = chunk.getBiome(new BlockPos(mc.thePlayer), this.mc.theWorld.getWorldChunkManager()).biomeName;
-		
-		if(mc.theWorld.isRaining()) {
-			if(biome.contains("Extreme Hills") && mc.thePlayer.posY > 100) {
-				return prefix + "Snowing";
-			}else {
-				return prefix + "Raining";
-			}
+		switch (getWeather()) {
+			case THUNDER: return "Weather: Thundering";
+			case SNOW: return "Weather: Snowing";
+			case RAIN: return "Weather: Raining";
+			case CLEAR: return "Weather: Clear";
+			default: return "Weather: --";
 		}
-		
-		if(mc.theWorld.isThundering()) {
-			return prefix + "Thundering";
-		}
-		
-		return prefix + "Cleaning";
 	}
-	
+
 	@Override
 	public String getIcon() {
-		
-		String biome = "";
-		Chunk chunk = mc.theWorld.getChunkFromBlockCoords(new BlockPos(mc.thePlayer));
-		biome = chunk.getBiome(new BlockPos(mc.thePlayer), this.mc.theWorld.getWorldChunkManager()).biomeName;
-		
-		String iconFont = LegacyIcon.SUN;
-		
-		if(mc.theWorld.isRaining()) {
-			if(biome.contains("Extreme Hills") && mc.thePlayer.posY > 100) {
-				iconFont = LegacyIcon.CLOUD_SNOW;
-			}else {
-				iconFont = LegacyIcon.CLOUD_RAIN;
-			}
+		if (!iconSetting.isToggled()) {
+			return null;
 		}
-		
-		if(mc.theWorld.isThundering()) {
-			iconFont = LegacyIcon.CLOUD_LIGHTING;
+		switch (getWeather()) {
+			case THUNDER: return LegacyIcon.CLOUD_LIGHTING;
+			case SNOW: return LegacyIcon.CLOUD_SNOW;
+			case RAIN: return LegacyIcon.CLOUD_RAIN;
+			case CLEAR: return LegacyIcon.SUN;
+			default: return null;
 		}
-		
-		return iconSetting.isToggled() ? iconFont : null;
+	}
+
+	private Weather getWeather() {
+		if (mc.theWorld == null || mc.thePlayer == null) {
+			return Weather.UNAVAILABLE;
+		}
+		if (mc.theWorld.isThundering()) {
+			return Weather.THUNDER;
+		}
+		if (!mc.theWorld.isRaining()) {
+			return Weather.CLEAR;
+		}
+
+		WeatherChangerMod changer = WeatherChangerMod.getInstance();
+		BlockPos pos = new BlockPos(mc.thePlayer);
+		boolean snow = changer.isToggled() && changer.getWeather() == TranslateText.SNOW
+				|| mc.theWorld.getBiomeGenForCoords(pos).getFloatTemperature(pos) < 0.15F;
+		return snow ? Weather.SNOW : Weather.RAIN;
+	}
+
+	private enum Weather {
+		UNAVAILABLE, CLEAR, RAIN, SNOW, THUNDER
 	}
 }

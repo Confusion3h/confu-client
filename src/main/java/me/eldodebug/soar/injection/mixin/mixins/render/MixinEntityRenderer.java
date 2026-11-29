@@ -27,8 +27,6 @@ import me.eldodebug.soar.management.mods.impl.MinimalViewBobbingMod;
 import me.eldodebug.soar.management.mods.impl.MoBendsMod;
 import me.eldodebug.soar.management.mods.impl.AnimationsMod;
 import me.eldodebug.soar.management.mods.impl.WeatherChangerMod;
-import me.eldodebug.soar.management.mods.settings.impl.ComboSetting;
-import me.eldodebug.soar.management.mods.settings.impl.combo.Option;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
@@ -37,6 +35,7 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraft.client.shader.ShaderGroup;
 import net.minecraft.entity.Entity;
+import net.minecraft.world.biome.WorldChunkManager;
 
 @Mixin(EntityRenderer.class)
 public abstract class MixinEntityRenderer {
@@ -189,18 +188,24 @@ public abstract class MixinEntityRenderer {
     }
     
 	@Inject(method = "addRainParticles", at = @At("HEAD"), cancellable = true)
-	public void preAddRainParticles(CallbackInfo ci) {
-		
+	private void skipRainParticles(CallbackInfo ci) {
 		WeatherChangerMod mod = WeatherChangerMod.getInstance();
-		ComboSetting setting = mod.getWeatherSetting();
-		Option weather = setting.getOption();
-		
-		if(mod.isToggled() && (weather.getTranslate().equals(TranslateText.CLEAR) || 
-				weather.getTranslate().equals(TranslateText.SNOW))) {
+		if (mod != null && mod.isToggled() && (mod.getWeather() == TranslateText.CLEAR
+				|| mod.getWeather() == TranslateText.SNOW)) {
 			ci.cancel();
 		}
 	}
-	
+
+	@Redirect(method = "renderRainSnow", at = @At(value = "INVOKE",
+			target = "Lnet/minecraft/world/biome/WorldChunkManager;getTemperatureAtHeight(FI)F"))
+	private float clientPrecipitationTemperature(WorldChunkManager manager, float temperature, int height) {
+		WeatherChangerMod mod = WeatherChangerMod.getInstance();
+		if (mod != null && mod.isToggled() && mod.getWeather() == TranslateText.SNOW) {
+			return 0f;
+		}
+		return manager.getTemperatureAtHeight(temperature, height);
+	}
+
 	@Inject(method = "updateCameraAndRender", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/shader/Framebuffer;bindFramebuffer(Z)V", shift = At.Shift.BEFORE))
 	public void addShaders(float partialTicks, long nanoTime, CallbackInfo callback) {
 		
