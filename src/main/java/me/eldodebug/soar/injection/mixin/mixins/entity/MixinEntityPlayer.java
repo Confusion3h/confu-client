@@ -8,8 +8,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import me.eldodebug.soar.injection.interfaces.IMixinEntityPlayer;
 import me.eldodebug.soar.management.event.impl.EventAttackEntity;
 import me.eldodebug.soar.management.event.impl.EventJump;
+import me.eldodebug.soar.management.mods.impl.WaveyCapesMod;
 import me.eldodebug.soar.management.mods.impl.skin3d.render.CustomizableModelPart;
 import me.eldodebug.soar.management.mods.impl.waveycapes.sim.StickSimulation;
+import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 
@@ -23,20 +25,24 @@ public class MixinEntityPlayer implements IMixinEntityPlayer {
     
 	@Inject(method = "attackTargetEntityWithCurrentItem", at = @At("HEAD"))
 	public void attackEntity(Entity entity, CallbackInfo ci) {
-		if(entity.canAttackWithItem()) {
+		if ((Object) this == Minecraft.getMinecraft().thePlayer && entity.canAttackWithItem()) {
 			new EventAttackEntity(entity).call();
 		}
 	}
 	
 	@Inject(method = "jump", at = @At("HEAD"))
     public void preJump(CallbackInfo ci) {
-		new EventJump().call();
+		if ((Object) this == Minecraft.getMinecraft().thePlayer) {
+			new EventJump().call();
+		}
 	}
 	
     @Inject(method = "onUpdate", at = @At("HEAD"))
     private void moveCloakUpdate(CallbackInfo info) {
-        if((Object)this instanceof EntityPlayer) {
-            simulate((EntityPlayer)(Object)this);
+        EntityPlayer player = (EntityPlayer) (Object) this;
+        WaveyCapesMod capes = WaveyCapesMod.getInstance();
+        if (player.worldObj.isRemote && capes != null && capes.isToggled()) {
+            simulate(player);
         }
     }
     

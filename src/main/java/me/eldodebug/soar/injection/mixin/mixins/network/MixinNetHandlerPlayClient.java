@@ -9,6 +9,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import io.netty.buffer.Unpooled;
 import me.eldodebug.soar.management.event.impl.EventDamageEntity;
+import me.eldodebug.soar.management.event.impl.EventEntityDeath;
 import me.eldodebug.soar.management.language.TranslateText;
 import me.eldodebug.soar.management.mods.impl.ClientSpooferMod;
 import me.eldodebug.soar.management.mods.settings.impl.ComboSetting;
@@ -17,6 +18,8 @@ import net.minecraft.client.ClientBrandRetriever;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.client.network.NetHandlerPlayClient;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.network.play.client.C17PacketCustomPayload;
@@ -57,7 +60,15 @@ public class MixinNetHandlerPlayClient {
 	@Inject(method = "handleEntityStatus", at = @At("RETURN"))
 	public void postHandleEntityStatus(S19PacketEntityStatus packetIn, CallbackInfo callback) {
 		if(packetIn.getOpCode() == 2) {
-			new EventDamageEntity(packetIn.getEntity(clientWorldController)).call();
+			Entity entity = packetIn.getEntity(clientWorldController);
+			if (entity != null) {
+				new EventDamageEntity(entity).call();
+			}
+		} else if (packetIn.getOpCode() == 3) {
+			Entity entity = packetIn.getEntity(clientWorldController);
+			if (entity instanceof EntityLivingBase) {
+				new EventEntityDeath((EntityLivingBase) entity).call();
+			}
 		}
 	}
 }
