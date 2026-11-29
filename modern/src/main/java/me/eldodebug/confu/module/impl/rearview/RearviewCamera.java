@@ -1,12 +1,12 @@
 package me.eldodebug.confu.module.impl.rearview;
 
-import java.nio.IntBuffer;
-
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL30;
 
+import me.eldodebug.confu.mixin.MinecraftClientFramebufferAccessor;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.Framebuffer;
+import net.minecraft.client.gl.SimpleFramebuffer;
 import net.minecraft.client.option.Perspective;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.util.math.MatrixStack;
@@ -31,9 +31,8 @@ public final class RearviewCamera {
 
 	private final MinecraftClient mc = MinecraftClient.getInstance();
 
-	private int mirrorFBO;
-	private int mirrorTex;
-	private int mirrorDepth;
+	private static float currentFov = 70F;
+	private SimpleFramebuffer mirror;
 	private boolean firstUpdate;
 	private float fov;
 	private boolean lockCamera = true;
@@ -43,38 +42,13 @@ public final class RearviewCamera {
 	}
 
 	private void initGl() {
-
-		int prevUnit = GL13.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
-		int prevTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-		GL13.glActiveTexture(GL13.GL_TEXTURE0);
-
-		mirrorFBO = GL30.glGenFramebuffers();
-		mirrorTex = GL11.glGenTextures();
-		mirrorDepth = GL11.glGenTextures();
-
-		GL11.glBindTexture(GL11.GL_TEXTURE_2D, mirrorTex);
-		GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
-		GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-		GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, MIRROR_WIDTH, MIRROR_HEIGHT, 0, GL11.GL_RGBA,
-				GL11.GL_UNSIGNED_BYTE, (IntBuffer) null);
-
-		GL11.glBindTexture(GL11.GL_TEXTURE_2D, mirrorDepth);
-		GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
-		GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-		GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_DEPTH_COMPONENT24, MIRROR_WIDTH, MIRROR_HEIGHT, 0,
-				GL11.GL_DEPTH_COMPONENT, GL11.GL_UNSIGNED_INT, (IntBuffer) null);
-
-		GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, mirrorFBO);
-		attach();
-		GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, 0);
-
-		GL11.glBindTexture(GL11.GL_TEXTURE_2D, prevTexture);
-		GL13.glActiveTexture(prevUnit);
+		mirror = new SimpleFramebuffer(MIRROR_WIDTH, MIRROR_HEIGHT, true, MinecraftClient.IS_SYSTEM_MAC);
+		mirror.setClearColor(0F, 0F, 0F, 0F);
 	}
 
-	private void attach() {
-		GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, mirrorTex, 0);
-		GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL11.GL_TEXTURE_2D, mirrorDepth, 0);
+	/** Field of view used by the mirror projection while recording (1.8.9 overrode fovSetting). */
+	public static float recordingFov() {
+		return currentFov;
 	}
 
 	public void updateMirror(float partialTicks) {
@@ -92,15 +66,16 @@ public final class RearviewCamera {
 		GameRenderer renderer = mc.gameRenderer;
 		Perspective perspective = mc.options.getPerspective();
 
-		int prevFbo = GL11.glGetInteger(GL30.GL_FRAMEBUFFER_BINDING);
 		int prevUnit = GL13.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
 		int prevTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
 
 		mc.options.setPerspective(Perspective.FIRST_PERSON);
 		renderer.setRenderHand(false);
 
-		GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, mirrorFBO);
-		GL11.glViewport(0, 0, MIRROR_WIDTH, MIRROR_HEIGHT);
+		Framebuffer main = mc.getFramebuffer();
+		MinecraftClientFramebufferAccessor access = (MinecraftClientFramebufferAccessor) mc;
+		access.confu$setFramebuffer(mirror);
+		mirror.beginWrite(true);
 
 		float y = view.getYaw();
 		float py = view.prevYaw;
@@ -117,6 +92,7 @@ public final class RearviewCamera {
 			view.prevPitch = -pp + 18F;
 		}
 
+		currentFov = fov;
 		recording = true;
 		try {
 			renderer.renderWorld(partialTicks, System.nanoTime(), new MatrixStack());
@@ -132,15 +108,15 @@ public final class RearviewCamera {
 			}
 			renderer.setRenderHand(true);
 
-			GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, prevFbo);
-			GL11.glViewport(0, 0, mc.getWindow().getFramebufferWidth(), mc.getWindow().getFramebufferHeight());
+			access.confu$setFramebuffer(main);
+			main.beginWrite(true);
 			GL13.glActiveTexture(prevUnit);
 			GL11.glBindTexture(GL11.GL_TEXTURE_2D, prevTexture);
 		}
 	}
 
 	public int getTexture() {
-		return mirrorTex;
+		return mirror == null ? 0 : mirror.getColorAttachment();
 	}
 
 	public void setFov(float fov) {

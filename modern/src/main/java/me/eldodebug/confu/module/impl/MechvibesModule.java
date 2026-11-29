@@ -36,6 +36,8 @@ public final class MechvibesModule extends Module {
 	private boolean mouseLeftPress;
 	private boolean mouseRightPress;
 	private volatile boolean loaded;
+	/** Bumped for every keyboard load; a load that finishes after a newer one was started is dropped. */
+	private final java.util.concurrent.atomic.AtomicInteger generation = new java.util.concurrent.atomic.AtomicInteger();
 
 	private final BooleanSetting keyboard = bool("keyboard", "tt:KEYBOARD", true);
 	private final ComboSetting keyType = combo("type", "tt:TYPE", "NK Cream",
@@ -52,7 +54,10 @@ public final class MechvibesModule extends Module {
 	@Override
 	protected void onEnable() {
 		loaded = false;
-		loadKeyboardSounds(folder(keyType.get()));
+		tempKeyboardVolume = keyboardVolume.getFloat();
+		tempMouseVolume = mouseVolume.getFloat();
+		tempKeyboardMode = folder(keyType.get());
+		loadKeyboardSounds(tempKeyboardMode);
 		loadMouseSounds();
 	}
 
@@ -130,6 +135,7 @@ public final class MechvibesModule extends Module {
 	}
 
 	private void loadKeyboardSounds(String type) {
+		int gen = generation.incrementAndGet();
 		CompletableFuture.runAsync(() -> {
 			Map<Integer, Sound> sounds = new HashMap<>();
 			for (int key = GLFW.GLFW_KEY_SPACE; key <= GLFW.GLFW_KEY_LAST; key++) {
@@ -145,7 +151,19 @@ public final class MechvibesModule extends Module {
 					sounds.put(key, clip(type, String.valueOf(ThreadLocalRandom.current().nextInt(1, 6)), tempKeyboardVolume));
 				}
 			}
-			keyMap = sounds;
+			Map<Integer, Sound> old;
+			synchronized (this) {
+				if (gen != generation.get()) {
+					sounds.values().forEach(Sound::close);
+					return;
+				}
+				old = keyMap;
+				keyMap = sounds;
+			}
+			for (Sound sound : sounds.values()) {
+				sound.setVolume(tempKeyboardVolume);
+			}
+			old.values().forEach(Sound::close);
 		});
 	}
 

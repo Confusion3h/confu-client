@@ -48,4 +48,12 @@ public class WorldRendererMixin {
 			MatrixStack matrices, VertexConsumerProvider vertexConsumers, CallbackInfo ci) {
 		EntityCullingModule.shouldPerformCulling = false;
 	}
+
+	/** The outline buffer is window-sized; the mirror is 800x600, so the rearview pass skips outlines. */
+	@Inject(method = "canDrawEntityOutlines", at = @At("HEAD"), cancellable = true)
+	private void confu$noOutlinesInMirror(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir) {
+		if (me.eldodebug.confu.module.impl.rearview.RearviewCamera.isRecording()) {
+			cir.setReturnValue(false);
+		}
+	}
 }

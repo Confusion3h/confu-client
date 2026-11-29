@@ -77,7 +77,8 @@ public abstract class PlayerEntityRendererMixin {
 		matrices.scale(pixelScaling, pixelScaling, pixelScaling);
 
 		SkinModelPart part = layers.body[layerId];
-		part.x = (thinArms ? -0.499F : -0.998F) * 16.0F;
+		// Same offsets as the third-person feature: the left sleeve sits on +x, the right (mirrored) on -x.
+		part.x = (thinArms ? 0.499F : 0.998F) * 16.0F * (layerId == 2 ? 1 : -1);
 		part.render(matrices, vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(player.getSkinTexture())), light, OverlayTexture.DEFAULT_UV);
 		matrices.pop();
 	}

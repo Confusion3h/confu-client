@@ -170,6 +170,9 @@ public abstract class Module {
 		boolean wasEnabled = enabledValue != null && enabledValue.isJsonPrimitive()
 				&& enabledValue.getAsJsonPrimitive().isBoolean() && enabledValue.getAsBoolean();
 		for (Setting<?> setting : settings) {
+			if (!setting.persistent()) {
+				continue;
+			}
 			try {
 				setting.read(json);
 			} catch (RuntimeException e) {
@@ -183,7 +186,9 @@ public abstract class Module {
 	public void write(JsonObject json) {
 		json.addProperty("enabled", enabled);
 		for (Setting<?> setting : settings) {
-			setting.write(json);
+			if (setting.persistent()) {
+				setting.write(json);
+			}
 		}
 	}
 }

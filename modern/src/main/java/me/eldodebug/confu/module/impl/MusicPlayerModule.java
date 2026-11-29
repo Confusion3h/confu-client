@@ -32,6 +32,9 @@ public final class MusicPlayerModule extends NvgHudModule {
 	private final KeybindSetting nextKey = extraKey("next_key2", "tt:NEXT_TRACK_KEY", -1);
 	private final KeybindSetting prevKey = extraKey("prev_key", "tt:PREVIOUS_TRACK_KEY", -1);
 	private final BooleanSetting addLink = bool("add_link", "tt:ADD_TRACK", false);
+	{
+		addLink.notPersistent();
+	}
 
 	private int lastVolume = -1;
 	private boolean lastShuffle;

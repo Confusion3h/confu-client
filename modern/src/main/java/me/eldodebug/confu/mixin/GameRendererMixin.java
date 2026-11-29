@@ -34,7 +34,7 @@ public abstract class GameRendererMixin {
 	@Inject(method = "getBasicProjectionMatrix", at = @At("RETURN"), cancellable = true)
 	private void confu$rearviewProjection(double fovDegrees, CallbackInfoReturnable<Matrix4f> cir) {
 		if (RearviewCamera.isRecording()) {
-			cir.setReturnValue(new Matrix4f().perspective((float) (fovDegrees * 0.01745329238474369),
+			cir.setReturnValue(new Matrix4f().perspective((float) (RearviewCamera.recordingFov() * 0.01745329238474369),
 					RearviewCamera.MIRROR_WIDTH / (float) RearviewCamera.MIRROR_HEIGHT, 0.05F,
 					((GameRenderer) (Object) this).getFarPlaneDistance()));
 		}

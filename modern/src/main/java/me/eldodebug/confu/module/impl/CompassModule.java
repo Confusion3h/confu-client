@@ -5,7 +5,9 @@ import me.eldodebug.confu.module.setting.BooleanSetting;
 import me.eldodebug.confu.module.setting.ComboSetting;
 import me.eldodebug.confu.module.setting.NumberSetting;
 import me.eldodebug.soar.management.nanovg.font.LegacyIcon;
+import me.eldodebug.soar.management.nanovg.NanoVGManager;
 import net.minecraft.util.math.MathHelper;
+import org.lwjgl.nanovg.NanoVG;
 
 /** 1.8.9 CompassMod (simple direction + fancy strip). */
 public final class CompassModule extends SimpleNvgHudModule {
@@ -30,24 +32,49 @@ public final class CompassModule extends SimpleNvgHudModule {
 			return;
 		}
 		int width = widthSetting.getInt();
-		int angle = (int) MathHelper.wrapDegrees(mc.player.getYaw()) * -1 - 360;
+		int base = (int) MathHelper.wrapDegrees(mc.player.getYaw()) * -1 - 360;
+		float half = width / 2F;
 		this.drawBackground(width, 29);
-		this.drawRect((width / 2F) - 2F, 2.5F, 4, 4, getFontColor());
+		NanoVGManager nvg = nvg();
+		nvg.save();
+		// 1.8.9 wraps the strip in a stencil of the HUD bounds; scissor does the same here.
+		nvg.scissor(getX(), getY(), width * getScale(), 29 * getScale());
+		renderMarker(getX() + half * getScale(), getY() + 2.5F * getScale());
+		String[] cardinal = {"S", "W", "N", "E"};
+		String[] ordinal = {"SW", "NW", "NE", "SE"};
+		String[][] degrees = {{"15", "105", "195", "285"}, {"30", "120", "210", "300"},
+				{"60", "150", "240", "330"}, {"75", "165", "255", "345"}};
+		float[] degreeOffsets = {13F, 27F, 60.5F, 74.5F};
 		for (int i = 0; i <= 2; i++) {
-			int a = angle + i * 360;
-			drawCardinal(width, a, "S", 0);
-			drawCardinal(width, a, "W", 90);
-			drawCardinal(width, a, "N", 180);
-			drawCardinal(width, a, "E", 270);
+			for (int q = 0; q < 4; q++) {
+				int a = base + i * 360 + q * 90;
+				this.drawRect(half + a - 2F, 8, 0.8F, 9, getFontColor());
+				this.drawRect(half + a + 12F, 8, 0.8F, 6, getFontColor());
+				this.drawRect(half + a + 26F, 8, 0.8F, 6, getFontColor());
+				this.drawRect(half + a - 16F, 8, 0.8F, 6, getFontColor());
+				this.drawRect(half + a - 30F, 8, 0.8F, 6, getFontColor());
+				this.drawCenteredText(cardinal[q], half + a - 1.5F, 19, 8.5F, getHudFont(2));
+				this.drawCenteredText(ordinal[q], half + a + 43F, 8.5F, 6.8F, getHudFont(1));
+				for (int d = 0; d < 4; d++) {
+					this.drawCenteredText(degrees[d][q], half + a + degreeOffsets[d], 17, 5.4F, getHudFont(1));
+				}
+			}
 		}
+		nvg.restore();
 		this.setWidth(width);
 		this.setHeight(29);
 	}
 
-	private void drawCardinal(int width, int angle, String s, int offset) {
-		float x = (width / 2F) + angle + offset - 1.5F;
-		this.drawRect((width / 2F) + angle + offset - 2F, 8, 0.8F, 9, getFontColor());
-		this.drawCenteredText(s, x, 19, 8.5F, getHudFont(2));
+	private void renderMarker(float x, float y) {
+		long vg = nvg().getContext();
+		float scale = getScale();
+		NanoVG.nvgBeginPath(vg);
+		NanoVG.nvgMoveTo(vg, x, y + 4 * scale);
+		NanoVG.nvgLineTo(vg, x + 4 * scale, y);
+		NanoVG.nvgLineTo(vg, x - 4 * scale, y);
+		NanoVG.nvgClosePath(vg);
+		NanoVG.nvgFillColor(vg, nvg().getColor(getFontColor()));
+		NanoVG.nvgFill(vg);
 	}
 
 	@Override
