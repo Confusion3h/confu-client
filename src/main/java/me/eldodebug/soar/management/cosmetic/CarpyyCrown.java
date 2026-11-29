@@ -1,9 +1,11 @@
 package me.eldodebug.soar.management.cosmetic;
 
+import me.eldodebug.soar.mobends.client.model.entity.ModelBendsPlayer;
 import me.eldodebug.soar.special.Carpyy;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.model.ModelBase;
+import net.minecraft.client.model.ModelPlayer;
 import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -42,7 +44,8 @@ final class CarpyyCrown implements Cosmetic {
 
     @Override
     public void render(AbstractClientPlayer player, RenderPlayer renderer, float age, float modelScale) {
-        ModelRenderer head = renderer.getMainModel().bipedHead;
+        ModelPlayer playerModel = renderer.getMainModel();
+        ModelRenderer head = playerModel.bipedHead;
         int previousTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         GlStateManager.pushMatrix();
         // Keep raw lighting, color and the lightmap coordinates inside the attribute stack.
@@ -52,6 +55,10 @@ final class CarpyyCrown implements Cosmetic {
             GL11.glDisable(GL11.GL_LIGHTING);
             GL11.glDisable(GL11.GL_BLEND);
             OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240, 240);
+            if (playerModel instanceof ModelBendsPlayer) {
+                // Mo' Bends parents the head to the animated torso.
+                playerModel.bipedBody.postRender(modelScale);
+            }
             GlStateManager.translate(head.rotationPointX * modelScale,
                     head.rotationPointY * modelScale - 0.70 + 0.045 * Math.sin(age * TAU / 56),
                     head.rotationPointZ * modelScale);
