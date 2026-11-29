@@ -84,13 +84,10 @@ public final class ZoomModule extends Module {
 		if (!active || !scroll.enabled() || vertical == 0D) {
 			return false;
 		}
-		if (vertical < 0D) {
-			if (level < MAX_LEVEL) {
-				level += WHEEL_STEP;
-			}
-		} else if (level > MIN_LEVEL) {
-			level -= WHEEL_STEP;
+		if (mc.currentScreen != null) {
+			return false;
 		}
+		level = vertical < 0D ? Math.min(MAX_LEVEL, level + WHEEL_STEP) : Math.max(MIN_LEVEL, level - WHEEL_STEP);
 		return true;
 	}
 }

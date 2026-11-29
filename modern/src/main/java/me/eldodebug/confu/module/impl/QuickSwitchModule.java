@@ -17,8 +17,19 @@ public final class QuickSwitchModule extends Module {
 		super("quick_switch", Category.PLAYER, "tt:QUICK_SWITCH", "tt:QUICK_SWITCH_DESCRIPTION");
 	}
 
+	private net.minecraft.client.world.ClientWorld lastWorld;
+
+	@Override
+	protected void onDisable() {
+		previous = -1;
+	}
+
 	@Override
 	public void onTick() {
+		if (mc.world != lastWorld) {
+			lastWorld = mc.world;
+			previous = -1;
+		}
 		if (mc.player == null || !keyPressed()) {
 			return;
 		}
@@ -33,7 +44,8 @@ public final class QuickSwitchModule extends Module {
 			return;
 		}
 		int cur = mc.player.getInventory().selectedSlot;
-		if (cur == sword && previous >= 0) {
+		boolean holdingSword = mc.player.getInventory().getStack(cur).getItem() instanceof SwordItem;
+		if (holdingSword && previous >= 0) {
 			mc.player.getInventory().selectedSlot = previous;
 			previous = -1;
 		} else {

@@ -3,8 +3,6 @@ package me.eldodebug.confu.module.impl;
 import me.eldodebug.confu.hud.SimpleNvgHudModule;
 import me.eldodebug.confu.module.setting.BooleanSetting;
 import me.eldodebug.soar.management.nanovg.font.LegacyIcon;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.util.Identifier;
 import net.minecraft.world.biome.Biome;
 
 /** 1.8.9 WeatherDisplayMod. */
@@ -44,22 +42,20 @@ public final class WeatherDisplayModule extends SimpleNvgHudModule {
 		return LegacyIcon.SUN;
 	}
 
+	/** Same rules as the 1.8.9 mod: thunder first, then rain; snow when the visual precipitation at the player is snow. */
 	private String weatherName() {
 		if (mc.world == null || mc.player == null) {
-			return "Cleaning";
-		}
-		boolean snowy = false;
-		Biome biome = mc.world.getBiome(mc.player.getBlockPos()).value();
-		Identifier id = mc.world.getRegistryManager().get(RegistryKeys.BIOME).getId(biome);
-		if (id != null && (id.getPath().contains("hill") || id.getPath().contains("peak") || id.getPath().contains("snow"))) {
-			snowy = mc.player.getY() > 100 || id.getPath().contains("snow");
-		}
-		if (mc.world.isRaining()) {
-			return snowy ? "Snowing" : "Raining";
+			return "--";
 		}
 		if (mc.world.isThundering()) {
 			return "Thundering";
 		}
-		return "Cleaning";
+		if (!mc.world.isRaining()) {
+			return "Clear";
+		}
+		Biome biome = mc.world.getBiome(mc.player.getBlockPos()).value();
+		Biome.Precipitation p = me.eldodebug.confu.ConfuClient.get().modules().get(WeatherChangerModule.class)
+				.precipitation(biome.getPrecipitation(mc.player.getBlockPos()));
+		return p == Biome.Precipitation.SNOW ? "Snowing" : "Raining";
 	}
 }

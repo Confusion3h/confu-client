@@ -37,4 +37,24 @@ public abstract class HandledScreenMixin {
 	private static boolean confu$handledByInventoryScreen(Screen screen) {
 		return screen instanceof InventoryScreen || screen instanceof CreativeInventoryScreen;
 	}
+
+	@org.spongepowered.asm.mixin.injection.ModifyVariable(method = "render", at = @At("HEAD"), argsOnly = true, ordinal = 0)
+	private int confu$renderMouseX(int mouseX) {
+		return (int) Math.floor(InventoryAnimation.mapX((Screen) (Object) this, mouseX));
+	}
+
+	@org.spongepowered.asm.mixin.injection.ModifyVariable(method = "render", at = @At("HEAD"), argsOnly = true, ordinal = 1)
+	private int confu$renderMouseY(int mouseY) {
+		return (int) Math.floor(InventoryAnimation.mapY((Screen) (Object) this, mouseY));
+	}
+
+	@org.spongepowered.asm.mixin.injection.ModifyVariable(method = {"mouseClicked", "mouseReleased", "mouseDragged"}, at = @At("HEAD"), argsOnly = true, ordinal = 0)
+	private double confu$clickMouseX(double mouseX) {
+		return InventoryAnimation.mapX((Screen) (Object) this, mouseX);
+	}
+
+	@org.spongepowered.asm.mixin.injection.ModifyVariable(method = {"mouseClicked", "mouseReleased", "mouseDragged"}, at = @At("HEAD"), argsOnly = true, ordinal = 1)
+	private double confu$clickMouseY(double mouseY) {
+		return InventoryAnimation.mapY((Screen) (Object) this, mouseY);
+	}
 }

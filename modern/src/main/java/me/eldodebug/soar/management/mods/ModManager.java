@@ -38,6 +38,8 @@ public class ModManager {
 					list.add(new me.eldodebug.soar.management.mods.settings.impl.KeybindSetting(mod, (KeybindSetting) s));
 				} else if (s instanceof me.eldodebug.confu.module.setting.ColorSetting) {
 					list.add(new me.eldodebug.soar.management.mods.settings.impl.ColorSetting(mod, (me.eldodebug.confu.module.setting.ColorSetting) s));
+				} else if (s instanceof me.eldodebug.confu.module.setting.FileSetting) {
+					list.add(new me.eldodebug.soar.management.mods.settings.impl.ImageSetting(mod, (me.eldodebug.confu.module.setting.FileSetting) s));
 				} else if (s instanceof me.eldodebug.confu.module.setting.StringSetting) {
 					list.add(new me.eldodebug.soar.management.mods.settings.impl.TextSetting(mod, (me.eldodebug.confu.module.setting.StringSetting) s));
 				}

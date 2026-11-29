@@ -33,11 +33,20 @@ public final class Sound {
 	}
 
 	public void setVolume(float volume) {
-		if (clip == null || volume <= 0F) {
+		if (clip == null) {
 			return;
 		}
 		FloatControl gain = (FloatControl) clip.getControl(FloatControl.Type.MASTER_GAIN);
-		gain.setValue((float) (Math.log(volume) / Math.log(10.0) * 20.0));
+		float db = volume <= 0F ? gain.getMinimum() : (float) (Math.log(volume) / Math.log(10.0) * 20.0);
+		gain.setValue(Math.max(gain.getMinimum(), Math.min(gain.getMaximum(), db)));
+	}
+
+	public void close() {
+		Clip c = clip;
+		clip = null;
+		if (c != null) {
+			c.close();
+		}
 	}
 
 	private static byte[] readAll(InputStream in) throws Exception {

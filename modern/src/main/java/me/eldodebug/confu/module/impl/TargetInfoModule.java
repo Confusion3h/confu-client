@@ -16,14 +16,33 @@ public final class TargetInfoModule extends NvgHudModule {
 		super("target_info", Category.HUD, "tt:TARGET_INFO", "tt:TARGET_INFO_DESCRIPTION", 0.70F, 0.40F);
 		CombatHooks.onAttack(e -> {
 			if (isEnabled() && e instanceof LivingEntity living) {
-				target = living;
-				hitTime = System.currentTimeMillis();
+				pending = living;
+				pendingTime = System.currentTimeMillis();
 			}
 		});
 	}
 
+	private LivingEntity pending;
+	private long pendingTime;
+
+	/** A swing only counts once the server confirms damage (hurt animation starts) within 1 s. */
+	private void confirmPending() {
+		LivingEntity p = pending;
+		if (p == null) {
+			return;
+		}
+		if (p.hurtTime > 0) {
+			target = p;
+			hitTime = System.currentTimeMillis();
+			pending = null;
+		} else if (System.currentTimeMillis() - pendingTime > 1000) {
+			pending = null;
+		}
+	}
+
 	@Override
 	protected void drawNanoVG() {
+		confirmPending();
 		LivingEntity t = target;
 		if (t == null || !t.isAlive() || System.currentTimeMillis() - hitTime > 5000) {
 			if (isEditing()) {

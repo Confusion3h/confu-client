@@ -15,6 +15,7 @@ import me.eldodebug.soar.management.nanovg.NanoVGManager;
 import me.eldodebug.soar.management.nanovg.font.Fonts;
 import me.eldodebug.soar.management.nanovg.font.LegacyIcon;
 import net.minecraft.util.BlockPos;
+import net.minecraft.util.MathHelper;
 import net.minecraft.world.chunk.Chunk;
 
 public class CoordsMod extends SimpleHUDMod {
@@ -54,9 +55,9 @@ public class CoordsMod extends SimpleHUDMod {
 		}
 		
 		this.drawBackground(maxWidth, 48);
-		this.drawText("X: " + (int) mc.thePlayer.posX, 5.5F, 5.5F, 9, getHudFont(1));
-		this.drawText("Y: " + (int) mc.thePlayer.posY, 5.5F, 15.5F, 9, getHudFont(1));
-		this.drawText("Z: " + (int) mc.thePlayer.posZ, 5.5F, 25.5F, 9, getHudFont(1));
+		this.drawText("X: " + MathHelper.floor_double(mc.thePlayer.posX), 5.5F, 5.5F, 9, getHudFont(1));
+		this.drawText("Y: " + MathHelper.floor_double(mc.thePlayer.posY), 5.5F, 15.5F, 9, getHudFont(1));
+		this.drawText("Z: " + MathHelper.floor_double(mc.thePlayer.posZ), 5.5F, 25.5F, 9, getHudFont(1));
 		this.drawText("Biome: " + biome, 5.5F, 35.5F, 9, getHudFont(1));
 		
 		this.setWidth(maxWidth);
@@ -65,7 +66,7 @@ public class CoordsMod extends SimpleHUDMod {
 	
 	@Override
 	public String getText() {
-		return "X: " + (int) mc.thePlayer.posX + " Y: " + (int) mc.thePlayer.posY + " Z: " + (int) mc.thePlayer.posZ + " ";
+		return "X: " + MathHelper.floor_double(mc.thePlayer.posX) + " Y: " + MathHelper.floor_double(mc.thePlayer.posY) + " Z: " + MathHelper.floor_double(mc.thePlayer.posZ) + " ";
 	}
 	
 	@Override

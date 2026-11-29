@@ -63,15 +63,15 @@ public abstract class AbstractClientPlayerEntityMixin implements WaveyCapeSimula
 		if ((Object) this != MinecraftClient.getInstance().player || ConfuClient.get() == null) {
 			return;
 		}
-		// 1.8.9 Cosmetics page: the cape picked there wins over the Cape mod's preset
-		Identifier picked = me.eldodebug.soar.Glide.getInstance().getCapeManager().getCurrentTexture();
-		if (picked != null) {
-			cir.setReturnValue(picked);
-			return;
-		}
+		// An enabled Cape mod is an explicit choice and wins; otherwise the Cosmetics page pick applies.
 		CapeModule module = ConfuClient.get().modules().get(CapeModule.class);
 		if (module.isEnabled()) {
 			cir.setReturnValue(module.texture());
+			return;
+		}
+		Identifier picked = me.eldodebug.soar.Glide.getInstance().getCapeManager().getCurrentTexture();
+		if (picked != null) {
+			cir.setReturnValue(picked);
 		}
 	}
 

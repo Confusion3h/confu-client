@@ -68,6 +68,25 @@ public final class SelfTest {
 		ScreenshotRecorder.saveScreenshot(new File(DIR), name.replaceAll("[^A-Za-z0-9_.-]", "_") + ".png", mc.getFramebuffer(), msg -> {});
 	}
 
+	/** A 160x90 gradient PNG with a white frame, used for image settings. */
+	private static File fixtureImage() {
+		File f = new File(DIR, "fixture.png");
+		if (!f.isFile()) {
+			java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(160, 90, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+			for (int y = 0; y < 90; y++) {
+				for (int x = 0; x < 160; x++) {
+					boolean frame = x < 4 || y < 4 || x > 155 || y > 85;
+					img.setRGB(x, y, frame ? 0xFFFFFFFF : 0xFF000000 | (x * 255 / 160) << 16 | (y * 255 / 90) << 8 | 0x80);
+				}
+			}
+			try {
+				javax.imageio.ImageIO.write(img, "png", f);
+			} catch (IOException ignored) {
+			}
+		}
+		return f;
+	}
+
 	private static void build() {
 		List<Module> mods = ConfuClient.get().modules().all();
 		for (Module m : mods) {
@@ -87,6 +106,11 @@ public final class SelfTest {
 				steps.add(() -> { me.eldodebug.confu.util.Keys.forcedDown = me.eldodebug.confu.util.Keys.NONE; wait = 10; });
 			}
 			for (Setting<?> s : m.settings()) {
+				if (s instanceof me.eldodebug.confu.module.setting.FileSetting fs) {
+					steps.add(() -> { fs.setFile(fixtureImage()); wait = 20; });
+					steps.add(() -> { shot(m.id() + "_" + s.key()); wait = 2; });
+					steps.add(() -> { fs.setFile(new File(DIR, "missing.png")); wait = 4; });
+				}
 				for (Runnable r : variants(s)) {
 					steps.add(() -> {
 						try {
@@ -125,6 +149,8 @@ public final class SelfTest {
 			for (String o : c.options()) out.add(() -> c.set(o));
 		} else if (s instanceof ColorSetting c) {
 			out.add(() -> ((Setting) c).set(0x80FF0000));
+		} else if (s instanceof me.eldodebug.confu.module.setting.StringSetting t) {
+			out.add(() -> t.set("SelfTest"));
 		}
 		return out;
 	}

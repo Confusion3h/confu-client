@@ -44,9 +44,9 @@ public final class CoordsModule extends SimpleNvgHudModule {
 			maxWidth = 107;
 		}
 		this.drawBackground(maxWidth, 48);
-		this.drawText("X: " + (int) mc.player.getX(), 5.5F, 5.5F, 9, getHudFont(1));
-		this.drawText("Y: " + (int) mc.player.getY(), 5.5F, 15.5F, 9, getHudFont(1));
-		this.drawText("Z: " + (int) mc.player.getZ(), 5.5F, 25.5F, 9, getHudFont(1));
+		this.drawText("X: " + mc.player.getBlockX(), 5.5F, 5.5F, 9, getHudFont(1));
+		this.drawText("Y: " + mc.player.getBlockY(), 5.5F, 15.5F, 9, getHudFont(1));
+		this.drawText("Z: " + mc.player.getBlockZ(), 5.5F, 25.5F, 9, getHudFont(1));
 		this.drawText("Biome: " + biome, 5.5F, 35.5F, 9, getHudFont(1));
 		this.setWidth(maxWidth);
 		this.setHeight(48);
@@ -57,7 +57,7 @@ public final class CoordsModule extends SimpleNvgHudModule {
 		if (mc.player == null) {
 			return "X: 0 Y: 0 Z: 0 ";
 		}
-		return "X: " + (int) mc.player.getX() + " Y: " + (int) mc.player.getY() + " Z: " + (int) mc.player.getZ() + " ";
+		return "X: " + mc.player.getBlockX() + " Y: " + mc.player.getBlockY() + " Z: " + mc.player.getBlockZ() + " ";
 	}
 
 	@Override
