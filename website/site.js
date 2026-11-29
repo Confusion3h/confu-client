@@ -1,7 +1,8 @@
 (function () {
   var STR = {
     en: {
-      "meta": "Confu Client is a Minecraft 1.8.9 client. FPS mode, Microsoft sign-in, a music player, and a bundled Java runtime.",
+      "title": "Confu Client — Minecraft 1.8.9 & 1.20.1 client",
+      "meta": "Free open-source Minecraft client for 1.8.9 and 1.20.1 (Fabric). FPS mode, Microsoft login, music player, custom capes, bundled Java. GPL-3.0.",
       "skip": "Skip to content",
       "nav.aria": "Page",
       "lang.aria": "Language",
@@ -9,7 +10,7 @@
       "nav.gallery": "Gallery",
       "nav.downloads": "Downloads",
       "nav.faq": "FAQ",
-      "kicker": "Minecraft 1.8.9",
+      "kicker": "Confu Client · Minecraft 1.8.9 + 1.20.1",
       "hero.title": "Ready when you are.",
       "hero.lede": "Confu Client is an FPS-first 1.8.9 client. The launcher picks a bundled Java, signs you into Microsoft or an offline name, and starts the game.",
       "cta.download": "Download for Windows 10/11 (x64)",
@@ -94,7 +95,8 @@
       "footer": "Confu Client 0.2.9 · GPL-3.0 · based on Glide Client and Soar Client by EldoDebug"
     },
     it: {
-      "meta": "Confu Client è un client Minecraft 1.8.9. Modalità FPS, accesso Microsoft, lettore musicale e Java incluso.",
+      "title": "Confu Client — client Minecraft 1.8.9 e 1.20.1",
+      "meta": "Client Minecraft gratuito e open source per 1.8.9 e 1.20.1 (Fabric). Modalità FPS, accesso Microsoft, lettore musicale, cape personalizzate e Java incluso. GPL-3.0.",
       "skip": "Vai al contenuto",
       "nav.aria": "Pagina",
       "lang.aria": "Lingua",
@@ -102,7 +104,7 @@
       "nav.gallery": "Galleria",
       "nav.downloads": "Scaricamenti",
       "nav.faq": "Domande",
-      "kicker": "Minecraft 1.8.9",
+      "kicker": "Confu Client · Minecraft 1.8.9 + 1.20.1",
       "hero.title": "Pronti quando vuoi.",
       "hero.lede": "Confu Client è un client 1.8.9 pensato per gli FPS. Il launcher sceglie il Java incluso, entra con Microsoft o con un nome offline e avvia il gioco.",
       "cta.download": "Scarica per Windows 10/11 (x64)",
@@ -200,6 +202,7 @@
   function fill(lang) {
     var pack = dict(lang);
     document.documentElement.lang = lang === "it" ? "it" : "en";
+    if (pack.title) document.title = pack.title;
     var meta = document.querySelector('meta[name="description"]');
     if (meta && pack.meta) meta.setAttribute("content", pack.meta);
     var nodes = document.querySelectorAll("[data-i18n]");

@@ -4,13 +4,29 @@
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
-  // intro loader: short, once per session, skipped on reduced motion
+  // lite mode for touch / coarse / narrow screens
+  var lite = reduce
+    || window.matchMedia("(hover: none)").matches
+    || window.matchMedia("(pointer: coarse)").matches
+    || window.matchMedia("(max-width: 820px)").matches;
+  if (lite) root.classList.add("lite");
+
+  // intro loader: short, once per session; shorter on mobile/lite
   var intro = d.querySelector(".intro");
   if (intro) {
     var seen = false;
     try { seen = sessionStorage.getItem("confu.intro") === "1"; sessionStorage.setItem("confu.intro", "1"); } catch (e) {}
-    var hide = function () { intro.classList.add("done"); };
-    if (reduce || seen) hide(); else setTimeout(hide, 950);
+    var hide = function () {
+      intro.classList.add("done");
+      root.classList.remove("intro-pending");
+    };
+    if (reduce || seen) hide();
+    else {
+      root.classList.add("intro-pending");
+      setTimeout(hide, lite ? 700 : 950);
+    }
+  } else {
+    root.classList.remove("intro-pending");
   }
 
   // theme toggle
@@ -63,7 +79,7 @@
 
   // reveal on scroll
   var reveals = d.querySelectorAll(".reveal");
-  if (!io || reduce) reveals.forEach(function (el) { el.classList.add("in"); });
+  if (!io || reduce || lite) reveals.forEach(function (el) { el.classList.add("in"); });
   else {
     var rio = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add("in"); rio.unobserve(en.target); } });
@@ -74,7 +90,7 @@
   // click ripple
   d.querySelectorAll(".ripple").forEach(function (b) {
     b.addEventListener("pointerdown", function (e) {
-      if (reduce) return;
+      if (reduce || lite) return;
       var r = b.getBoundingClientRect(), s = d.createElement("span");
       s.className = "ripple-dot";
       s.style.left = (e.clientX - r.left) + "px"; s.style.top = (e.clientY - r.top) + "px";
@@ -83,7 +99,7 @@
     });
   });
 
-  if (finePointer && !reduce) {
+  if (finePointer && !reduce && !lite) {
     // cursor glow
     var glow = d.querySelector(".cursor-glow"), gx = 0, gy = 0, raf = 0;
     window.addEventListener("pointermove", function (e) {

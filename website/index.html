@@ -3,12 +3,67 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Confu Client</title>
-  <meta name="description" content="Confu Client is a Minecraft 1.8.9 client. FPS mode, Microsoft sign-in, a music player, and a bundled Java runtime.">
+  <title>Confu Client — Minecraft 1.8.9 &amp; 1.20.1 client</title>
+  <meta name="description" content="Free open-source Minecraft client for 1.8.9 and 1.20.1 (Fabric). FPS mode, Microsoft login, music player, custom capes, bundled Java. GPL-3.0.">
+  <link rel="canonical" href="https://confu-client.vercel.app/">
+  <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" href="favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="stylesheet" href="styles.css">
   <meta name="theme-color" content="#0a0a0a">
-  <script>try{var t=localStorage.getItem("confu.theme");if(t)document.documentElement.dataset.theme=t;}catch(e){}document.documentElement.classList.add("js");</script>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Confu Client">
+  <meta property="og:url" content="https://confu-client.vercel.app/">
+  <meta property="og:title" content="Confu Client — Minecraft 1.8.9 &amp; 1.20.1 client">
+  <meta property="og:description" content="Free open-source Minecraft client for 1.8.9 and 1.20.1 (Fabric). FPS mode, Microsoft login, music player, custom capes, bundled Java. GPL-3.0.">
+  <meta property="og:image" content="https://confu-client.vercel.app/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="it_IT">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Confu Client — Minecraft 1.8.9 &amp; 1.20.1 client">
+  <meta name="twitter:description" content="Free open-source Minecraft client for 1.8.9 and 1.20.1 (Fabric). FPS mode, Microsoft login, music player, custom capes, bundled Java. GPL-3.0.">
+  <meta name="twitter:image" content="https://confu-client.vercel.app/og.png">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Confu Client",
+    "url": "https://confu-client.vercel.app/",
+    "image": "https://confu-client.vercel.app/og.png",
+    "screenshot": "https://confu-client.vercel.app/og.png",
+    "description": "Free open-source Minecraft client for 1.8.9 and 1.20.1 (Fabric). FPS mode, Microsoft login, music player, custom capes, bundled Java.",
+    "applicationCategory": "GameApplication",
+    "operatingSystem": "Windows, Linux, macOS",
+    "softwareVersion": "0.2.9",
+    "downloadUrl": "https://github.com/Confusion3h/confu-client/releases/tag/v0.2.9",
+    "codeRepository": "https://github.com/Confusion3h/confu-client",
+    "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+    "isAccessibleForFree": true,
+    "author": {
+      "@type": "Person",
+      "name": "Confusion3h",
+      "url": "https://github.com/Confusion3h"
+    },
+    "isBasedOn": [
+      {
+        "@type": "SoftwareSourceCode",
+        "name": "Glide Client",
+        "url": "https://github.com/GlideClient/client",
+        "license": "https://www.gnu.org/licenses/gpl-3.0.html"
+      },
+      {
+        "@type": "SoftwareSourceCode",
+        "name": "Soar Client",
+        "url": "https://github.com/Soar-Client/Legacy-SoarClient",
+        "author": { "@type": "Person", "name": "EldoDebug" }
+      }
+    ],
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+  <script>try{var t=localStorage.getItem("confu.theme");if(t)document.documentElement.dataset.theme=t;}catch(e){}document.documentElement.classList.add("js");try{if(matchMedia("(hover:none),(pointer:coarse),(max-width:820px)").matches)document.documentElement.classList.add("lite");var seenIntro=sessionStorage.getItem("confu.intro")==="1";if(!seenIntro)document.documentElement.classList.add("intro-pending");}catch(e){}</script>
 </head>
 <body>
   <a class="skip" href="#content" data-i18n="skip">Skip to content</a>
@@ -60,8 +115,8 @@
         <div class="orbit orbit-hero" aria-hidden="true"><span class="ring o2"></span><span class="ring o1"></span><span class="orbit-core"><img src="mark.svg" alt="" width="96" height="96"></span></div>
       </div>
       <div class="wrap hero-inner">
-        <p class="kicker reveal"><span class="dot"></span><span data-i18n="kicker">Minecraft 1.8.9</span></p>
-        <h1 class="display reveal" style="--d:.08s" data-i18n="hero.big" data-i18n-html>Ready <em>when</em><br>you are.</h1>
+        <h1 class="kicker reveal"><span class="dot"></span><span data-i18n="kicker">Confu Client · Minecraft 1.8.9 + 1.20.1</span></h1>
+        <p class="display reveal" style="--d:.08s" data-i18n="hero.big" data-i18n-html>Ready <em>when</em><br>you are.</p>
         <p class="lede reveal" style="--d:.16s" data-i18n="hero.lede">Confu Client is an FPS-first 1.8.9 client. The launcher picks a bundled Java, signs you into Microsoft or an offline name, and starts the game.</p>
         <div class="actions reveal" style="--d:.24s">
           <a class="btn btn-primary sheen ripple magnetic" data-download href="https://github.com/Confusion3h/confu-client/releases/download/v0.2.9/Confu-Client-Setup-0.2.9-win-x64.exe" data-i18n="cta.download">Download for Windows 10/11 (x64)</a>
