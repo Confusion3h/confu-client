@@ -37,7 +37,7 @@ public class HorseStatsMod extends HUDMod {
 			
 			EntityHorse horse = (EntityHorse) mc.objectMouseOver.entityHit;
 			
-			if(!mc.thePlayer.isRidingHorse()) {
+			if (mc.thePlayer != null && !mc.thePlayer.isRidingHorse()) {
 				speed = "Speed: " + this.getHorseSpeedRounded(horse.getEntityAttribute(SharedMonsterAttributes.movementSpeed).getAttributeValue()) + " b/s";
 				jump = "Jump: " + df.format(horse.getHorseJumpStrength() * 5.5) + " Blocks";
 			}

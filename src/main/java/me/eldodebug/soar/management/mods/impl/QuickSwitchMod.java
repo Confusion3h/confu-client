@@ -26,6 +26,9 @@ public class QuickSwitchMod extends Mod {
 	
 	@EventTarget
 	public void onKey(EventKey event) {
+		if (mc.thePlayer == null) {
+			return;
+		}
 		
 		if(event.getKeyCode() == swordSetting.getKeyCode()) {
 			setCurrentItem(PlayerUtils.getBestSword(mc.thePlayer));

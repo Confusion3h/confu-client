@@ -25,6 +25,9 @@ public class AutoTextMod extends Mod {
 
 	@EventTarget
 	public void onKey(EventKey event) {
+		if (mc.thePlayer == null) {
+			return;
+		}
 		
 		if(event.getKeyCode() == text1KeybindSetting.getKeyCode()) {
 			mc.thePlayer.sendChatMessage(text1Setting.getText());
