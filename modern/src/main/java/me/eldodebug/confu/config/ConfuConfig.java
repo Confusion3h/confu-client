@@ -39,6 +39,14 @@ public final class ConfuConfig {
 				}
 			} catch (IOException | RuntimeException e) {
 				ConfuClient.LOGGER.warn("Could not read {}, starting with defaults", file, e);
+				// Keep the unreadable file so the next save doesn't silently wipe the user's settings.
+				try {
+					Path broken = file.resolveSibling(file.getFileName() + ".broken");
+					Files.copy(file, broken, StandardCopyOption.REPLACE_EXISTING);
+					ConfuClient.LOGGER.warn("Kept the unreadable config as {}", broken);
+				} catch (IOException | RuntimeException copyError) {
+					ConfuClient.LOGGER.warn("Could not back up {}", file, copyError);
+				}
 			}
 		}
 		return new ConfuConfig(file, root);
