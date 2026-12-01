@@ -37,6 +37,8 @@ public class GuiModMenu extends GuiScreen {
 
 	private Animation introAnimation;
 	private int x, y, width, height;
+	// Extra shrink so the 450x280 menu fits small scaled screens (e.g. auto GUI scale at 1280x720 = 426x240).
+	private float menuScale = 1.0F;
 	
 	private ArrayList<Category> categories = new ArrayList<Category>();
 	private Category currentCategory;
@@ -72,8 +74,11 @@ public class GuiModMenu extends GuiScreen {
 		int addX = 225;
 		int addY = 140;
 		
-		x = (sr.getScaledWidth() / 2) - addX;
-		y = (sr.getScaledHeight() / 2) - addY;
+		menuScale = Math.min(1.0F, Math.min((sr.getScaledWidth() - 8) / (float) (addX * 2), (sr.getScaledHeight() - 8) / (float) (addY * 2)));
+		menuScale = Math.max(0.3F, menuScale);
+		
+		x = (int) (sr.getScaledWidth() / menuScale / 2) - addX;
+		y = (int) (sr.getScaledHeight() / menuScale / 2) - addY;
 		width = addX * 2;
 		height = addY * 2;
 		
@@ -95,11 +100,18 @@ public class GuiModMenu extends GuiScreen {
 		Glide instance = Glide.getInstance();
 		NanoVGManager nvg = instance.getNanoVGManager();
 		
+		int menuMouseX = toMenuX(mouseX);
+		int menuMouseY = toMenuY(mouseY);
+		
 		screenAnimation.wrap(() -> {
+			nvg.scale(0, 0, menuScale);
 			nvg.drawShadow(x, y, width, height, 12);
 		}, 2 - introAnimation.getValueFloat(), Math.min(introAnimation.getValueFloat(), 1));
 		
-		screenAnimation.wrap(() -> drawNanoVG(mouseX, mouseY, partialTicks), this.getX(), this.getY(), this.getWidth(), this.getHeight(), 2 - introAnimation.getValueFloat(), Math.min(introAnimation.getValueFloat(), 1), true);
+		screenAnimation.wrap(() -> {
+			nvg.scale(0, 0, menuScale);
+			drawNanoVG(menuMouseX, menuMouseY, partialTicks);
+		}, x * menuScale, y * menuScale, width * menuScale, height * menuScale, 2 - introAnimation.getValueFloat(), Math.min(introAnimation.getValueFloat(), 1), true);
 		
 		super.drawScreen(mouseX, mouseY, partialTicks);
 	}
@@ -215,6 +227,8 @@ public class GuiModMenu extends GuiScreen {
 	
 	@Override
 	public void mouseClicked(int mouseX, int mouseY, int mouseButton) {
+		mouseX = toMenuX(mouseX);
+		mouseY = toMenuY(mouseY);
 		int offsetY = 0;
 
 		// exit gui if not clicked in the gui area
@@ -268,6 +282,8 @@ public class GuiModMenu extends GuiScreen {
 	
 	@Override
 	public void mouseReleased(int mouseX, int mouseY, int mouseButton) {
+		mouseX = toMenuX(mouseX);
+		mouseY = toMenuY(mouseY);
 		currentCategory.mouseReleased(mouseX, mouseY, mouseButton);
 	}
 	
@@ -370,5 +386,17 @@ public class GuiModMenu extends GuiScreen {
 
 	public void setCanClose(boolean canClose) {
 		this.canClose = canClose;
+	}
+	
+	private int toMenuX(int mouseX) {
+		return (int) (mouseX / menuScale);
+	}
+	
+	private int toMenuY(int mouseY) {
+		return (int) (mouseY / menuScale);
+	}
+	
+	public float getMenuScale() {
+		return menuScale;
 	}
 }
