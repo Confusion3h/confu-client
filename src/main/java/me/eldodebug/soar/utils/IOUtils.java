@@ -6,6 +6,7 @@ import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.StringSelection;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.InputStream;
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -51,8 +52,8 @@ public class IOUtils {
 	
     public static ByteBuffer resourceToByteBuffer(ResourceLocation location) {
     	
-		try {
-			byte[] bytes = org.apache.commons.io.IOUtils.toByteArray(mc.getResourceManager().getResource(location).getInputStream());
+		try (InputStream in = mc.getResourceManager().getResource(location).getInputStream()) {
+			byte[] bytes = org.apache.commons.io.IOUtils.toByteArray(in);
 			
 	        ByteBuffer data = ByteBuffer.allocateDirect(bytes.length).order(ByteOrder.nativeOrder()).put(bytes);
 	        ((Buffer) data).flip();
@@ -67,8 +68,8 @@ public class IOUtils {
     
     public static ByteBuffer resourceToByteBuffer(File file) {
     	
-		try {
-			byte[] bytes = org.apache.commons.io.IOUtils.toByteArray(new FileInputStream(file));
+		try (InputStream in = new FileInputStream(file)) {
+			byte[] bytes = org.apache.commons.io.IOUtils.toByteArray(in);
 			
 	        ByteBuffer data = ByteBuffer.allocateDirect(bytes.length).order(ByteOrder.nativeOrder()).put(bytes);
 	        ((Buffer) data).flip();
