@@ -406,7 +406,7 @@ public final class SpotifyClient {
 				in.close();
 			}
 			refreshToken = p.getProperty("refresh_token");
-		} catch (IOException ignored) {
+		} catch (IOException | IllegalArgumentException ignored) {
 		}
 	}
 

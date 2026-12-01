@@ -4,6 +4,8 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 
 import me.eldodebug.confu.mixin.MinecraftClientFramebufferAccessor;
+import me.eldodebug.confu.mixin.WorldRendererFabulousAccessor;
+import net.minecraft.client.gl.PostEffectProcessor;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.Framebuffer;
 import net.minecraft.client.gl.SimpleFramebuffer;
@@ -92,12 +94,37 @@ public final class RearviewCamera {
 			view.prevPitch = -pp + 18F;
 		}
 
+		// Fabulous: the transparency post chain and its framebuffers are bound to the main framebuffer,
+		// so detach them for this pass (it renders like Fancy) and put them back afterwards.
+		WorldRendererFabulousAccessor wr = (WorldRendererFabulousAccessor) mc.worldRenderer;
+		PostEffectProcessor transparency = wr.confu$getTransparency();
+		Framebuffer translucent = wr.confu$getTranslucent();
+		Framebuffer entity = wr.confu$getEntity();
+		Framebuffer particles = wr.confu$getParticles();
+		Framebuffer weather = wr.confu$getWeather();
+		Framebuffer clouds = wr.confu$getClouds();
 		currentFov = fov;
 		recording = true;
 		try {
+			if (transparency != null) {
+				wr.confu$setTransparency(null);
+				wr.confu$setTranslucent(null);
+				wr.confu$setEntity(null);
+				wr.confu$setParticles(null);
+				wr.confu$setWeather(null);
+				wr.confu$setClouds(null);
+			}
 			renderer.renderWorld(partialTicks, System.nanoTime(), new MatrixStack());
 		} finally {
 			recording = false;
+			if (transparency != null) {
+				wr.confu$setTransparency(transparency);
+				wr.confu$setTranslucent(translucent);
+				wr.confu$setEntity(entity);
+				wr.confu$setParticles(particles);
+				wr.confu$setWeather(weather);
+				wr.confu$setClouds(clouds);
+			}
 
 			view.setYaw(y);
 			view.prevYaw = py;

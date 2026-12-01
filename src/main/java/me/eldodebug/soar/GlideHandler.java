@@ -42,7 +42,6 @@ public class GlideHandler {
 	public void onJoinServer(EventJoinServer event) {
 		for(Profile p : instance.getProfileManager().getProfiles()) {
 			if(!p.getServerIp().isEmpty() && StringUtils.containsIgnoreCase(event.getIp(), p.getServerIp())) {
-				instance.getModManager().disableAll();
 				instance.getProfileManager().load(p.getJsonFile());
 				break;
 			}

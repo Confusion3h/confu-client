@@ -35,6 +35,8 @@
     "LivingEntityMixin",
     "LivingEntityRendererInvoker",
     "MinecraftClientFramebufferAccessor",
+    "MinecraftClientFabulousMixin",
+    "WorldRendererFabulousAccessor",
     "MinecraftClientMixin",
     "MoBendsArmorMixin",
     "MoBendsCapeMixin",

@@ -39,7 +39,8 @@ public class ScreenshotManager {
 			fileManager.createFile(dataJson);
 		}
 		
-		for(File f : fileManager.getScreenshotDir().listFiles()) {
+		File[] files = fileManager.getScreenshotDir().listFiles();
+		for(File f : files == null ? new File[0] : files) {
 			if(!removeScreenshots.isEmpty() && removeScreenshots.contains(f.getName())) {
 				f.delete();
 			}

@@ -28,8 +28,8 @@ public class GuiFixConnecting extends GuiScreen {
 	
     private static final AtomicInteger CONNECTION_ID = new AtomicInteger(0);
     private static final Logger logger = LogManager.getLogger();
-    private NetworkManager networkManager;
-    private boolean cancel;
+    private volatile NetworkManager networkManager;
+    private volatile boolean cancel;
     private final GuiScreen previousGuiScreen;
 
     public GuiFixConnecting(GuiScreen p_i1181_1_, Minecraft mcIn, ServerData p_i1181_3_) {
@@ -54,27 +54,31 @@ public class GuiFixConnecting extends GuiScreen {
         (new Thread("Server Connector #" + CONNECTION_ID.incrementAndGet()) {
             public void run() {
                 InetAddress inetaddress = null;
-                ServerAddress serveraddress = ServerAddress.fromString(serverData.serverIP);
-                String ip = serveraddress.getIP();
-                int port = serveraddress.getPort();
-                
+                int port = -1;
                 try {
                     if (cancel) {
                         return;
                     }
 
+                    String address = serverData.serverIP;
+                    if (address == null || address.trim().isEmpty()) {
+                        throw new UnknownHostException("Empty server address");
+                    }
+                    ServerAddress serverAddress = ServerAddress.fromString(address.trim());
+                    String ip = serverAddress.getIP();
+                    port = serverAddress.getPort();
+                    if (ip.isEmpty() || port < 1 || port > 65535) {
+                        throw new IllegalArgumentException("Invalid server address");
+                    }
                     inetaddress = InetAddress.getByName(ip);
-                    networkManager = NetworkManager.createNetworkManagerAndConnect(inetaddress, port, mc.gameSettings.isUsingNativeTransport());
-                    networkManager.setNetHandler(new NetHandlerLoginClient(networkManager, mc, previousGuiScreen));
-                    networkManager.sendPacket(new C00Handshake(47, ip, port, EnumConnectionState.LOGIN));
-                    networkManager.sendPacket(new C00PacketLoginStart(mc.getSession().getProfile()));
+                    login(inetaddress, ip, port);
                 } catch (UnknownHostException unknownhostexception) {
                     if (cancel) {
                         return;
                     }
 
                     logger.error((String)"Couldn\'t connect to server", (Throwable)unknownhostexception);
-                    mc.displayGuiScreen(new GuiDisconnected(previousGuiScreen, "connect.failed", new ChatComponentTranslation("disconnect.genericReason", new Object[] {"Unknown host"})));
+                    showFailure("Unknown host");
                 } catch (Exception exception) {
                     if (cancel) {
                         return;
@@ -85,10 +89,10 @@ public class GuiFixConnecting extends GuiScreen {
 
                     if (inetaddress != null) {
                         String s1 = inetaddress.toString() + ":" + port;
-                        s = s.replaceAll(s1, "");
+                        s = s.replace(s1, "");
                     }
 
-                    mc.displayGuiScreen(new GuiDisconnected(previousGuiScreen, "connect.failed", new ChatComponentTranslation("disconnect.genericReason", new Object[] {s})));
+                    showFailure(s);
                 }
             }
         }).start();
@@ -109,10 +113,7 @@ public class GuiFixConnecting extends GuiScreen {
                     }
 
                     inetaddress = InetAddress.getByName(ip);
-                    networkManager = NetworkManager.createNetworkManagerAndConnect(inetaddress, port, mc.gameSettings.isUsingNativeTransport());
-                    networkManager.setNetHandler(new NetHandlerLoginClient(networkManager, mc, previousGuiScreen));
-                    networkManager.sendPacket(new C00Handshake(47, ip, port, EnumConnectionState.LOGIN));
-                    networkManager.sendPacket(new C00PacketLoginStart(mc.getSession().getProfile()));
+                    login(inetaddress, ip, port);
                 }
                 catch (UnknownHostException unknownhostexception) {
                     if (cancel) {
@@ -120,7 +121,7 @@ public class GuiFixConnecting extends GuiScreen {
                     }
 
                     logger.error((String)"Couldn\'t connect to server", (Throwable)unknownhostexception);
-                    mc.displayGuiScreen(new GuiDisconnected(previousGuiScreen, "connect.failed", new ChatComponentTranslation("disconnect.genericReason", new Object[] {"Unknown host"})));
+                    showFailure("Unknown host");
                 } catch (Exception exception) {
                     if (cancel) {
                         return;
@@ -131,13 +132,34 @@ public class GuiFixConnecting extends GuiScreen {
 
                     if (inetaddress != null) {
                         String s1 = inetaddress.toString() + ":" + port;
-                        s = s.replaceAll(s1, "");
+                        s = s.replace(s1, "");
                     }
 
-                    mc.displayGuiScreen(new GuiDisconnected(previousGuiScreen, "connect.failed", new ChatComponentTranslation("disconnect.genericReason", new Object[] {s})));
+                    showFailure(s);
                 }
             }
         }).start();
+    }
+
+    private void login(InetAddress address, String host, int port) {
+        NetworkManager manager = NetworkManager.createNetworkManagerAndConnect(address, port, mc.gameSettings.isUsingNativeTransport());
+        manager.setNetHandler(new NetHandlerLoginClient(manager, mc, previousGuiScreen));
+        networkManager = manager;
+        if (cancel) {
+            manager.closeChannel(new ChatComponentText("Aborted"));
+            return;
+        }
+        manager.sendPacket(new C00Handshake(47, host, port, EnumConnectionState.LOGIN));
+        manager.sendPacket(new C00PacketLoginStart(mc.getSession().getProfile()));
+    }
+
+    private void showFailure(String reason) {
+        mc.addScheduledTask(() -> {
+            if (!cancel && mc.currentScreen == this) {
+                mc.displayGuiScreen(new GuiDisconnected(previousGuiScreen, "connect.failed",
+                        new ChatComponentTranslation("disconnect.genericReason", reason)));
+            }
+        });
     }
 
     public void updateScreen() {
