@@ -215,7 +215,6 @@ public class ConfuClient implements ClientModInitializer {
 			me.eldodebug.soar.Glide glide = me.eldodebug.soar.Glide.getInstance();
 			for (me.eldodebug.soar.management.profile.Profile p : glide.getProfileManager().getProfiles()) {
 				if (!p.getServerIp().isEmpty() && server.address.toLowerCase().contains(p.getServerIp().toLowerCase())) {
-					glide.getModManager().disableAll();
 					glide.getProfileManager().load(p.getJsonFile());
 					break;
 				}

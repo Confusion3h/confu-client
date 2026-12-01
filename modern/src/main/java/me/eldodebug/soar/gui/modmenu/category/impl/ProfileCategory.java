@@ -14,7 +14,6 @@ import me.eldodebug.soar.management.color.palette.ColorPalette;
 import me.eldodebug.soar.management.color.palette.ColorType;
 import me.eldodebug.soar.management.file.FileManager;
 import me.eldodebug.soar.management.language.TranslateText;
-import me.eldodebug.soar.management.mods.ModManager;
 import me.eldodebug.soar.management.nanovg.NanoVGManager;
 import me.eldodebug.soar.management.nanovg.font.Fonts;
 import me.eldodebug.soar.management.nanovg.font.LegacyIcon;
@@ -201,7 +200,6 @@ public class ProfileCategory extends Category {
 		Glide instance = Glide.getInstance();
 		ProfileManager profileManager = instance.getProfileManager();
 		NanoVGManager nvg = instance.getNanoVGManager();
-		ModManager modManager = instance.getModManager();
 		FileManager fileManager = instance.getFileManager();
 		
 		int offsetX = 0;
@@ -278,7 +276,6 @@ public class ProfileCategory extends Category {
 							openProfile = true;
 							this.setCanClose(false);
 						} else if(!favorite && !delete) {
-							modManager.disableAll();
 							profileManager.load(p.getJsonFile());
 						}
 					}

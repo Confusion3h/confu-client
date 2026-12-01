@@ -122,12 +122,17 @@ public class ProfileManager {
 		}
 		try (FileReader reader = new FileReader(file)) {
 			JsonObject jsonObject = new Gson().fromJson(reader, JsonObject.class);
+			if (jsonObject == null) {
+				return;
+			}
 			JsonObject modules = JsonUtils.getObjectProperty(jsonObject, "Modules");
-			if (modules != null) {
-				for (me.eldodebug.confu.module.Module m : me.eldodebug.confu.ConfuClient.get().modules().all()) {
-					if (modules.has(m.id()) && modules.get(m.id()).isJsonObject()) {
-						m.read(modules.getAsJsonObject(m.id()));
-					}
+			if (modules == null || modules.entrySet().isEmpty()) {
+				return;
+			}
+			Glide.getInstance().getModManager().disableAll();
+			for (me.eldodebug.confu.module.Module m : me.eldodebug.confu.ConfuClient.get().modules().all()) {
+				if (modules.has(m.id()) && modules.get(m.id()).isJsonObject()) {
+					m.read(modules.getAsJsonObject(m.id()));
 				}
 			}
 			me.eldodebug.confu.ConfuClient.get().saveConfig();

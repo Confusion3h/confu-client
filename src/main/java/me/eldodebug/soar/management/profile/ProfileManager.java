@@ -251,11 +251,22 @@ public class ProfileManager {
 			
             Gson gson = new Gson();
             JsonObject jsonObject = gson.fromJson(reader, JsonObject.class);
+            if (jsonObject == null) {
+                return;
+            }
+            JsonObject modJsonObject = JsonUtils.getObjectProperty(jsonObject, "Mods");
+            if (modJsonObject == null || modJsonObject.entrySet().isEmpty()) {
+                return;
+            }
             if (file.getName().equals("Default.json")) {
                 carpyyWelcomeSeen = JsonUtils.getBooleanProperty(jsonObject, CARPYY_WELCOME_SEEN, false);
+            } else {
+                modManager.disableAll();
             }
             JsonObject appJsonObject = JsonUtils.getObjectProperty(jsonObject, "Appearance");
-			JsonObject modJsonObject = JsonUtils.getObjectProperty(jsonObject, "Mods");
+            if (appJsonObject == null) {
+                appJsonObject = new JsonObject();
+            }
 			
 			colorManager.setCurrentColor(colorManager.getColorByName(JsonUtils.getStringProperty(appJsonObject, "Accent Color", "Teal Love")));
 			colorManager.setTheme(Theme.getThemeById(JsonUtils.getIntProperty(appJsonObject, "Theme", Theme.LIGHT.getId())));
@@ -338,7 +349,8 @@ public class ProfileManager {
 									
 									if(cacheDir.exists()) {
 										
-										File image = new File(cacheDir, JsonUtils.getStringProperty(sJsonObject, s.getNameKey(), null));
+										String name = JsonUtils.getStringProperty(sJsonObject, s.getNameKey(), null);
+										File image = name == null ? null : new File(cacheDir, name);
 										
 										if(image != null && image.exists()) {
 											iSetting.setImage(image);
@@ -354,7 +366,8 @@ public class ProfileManager {
 									
 									if(cacheDir.exists()) {
 										
-										File image = new File(cacheDir, JsonUtils.getStringProperty(sJsonObject, s.getNameKey(), null));
+										String name = JsonUtils.getStringProperty(sJsonObject, s.getNameKey(), null);
+										File image = name == null ? null : new File(cacheDir, name);
 										
 										if(image != null && image.exists()) {
 											sSetting.setSound(image);
