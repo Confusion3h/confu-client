@@ -1,5 +1,6 @@
 package me.eldodebug.confu.module.impl;
 
+import java.util.Locale;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -13,6 +14,7 @@ import me.eldodebug.confu.module.setting.NumberSetting;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
+import net.minecraft.client.network.ServerAddress;
 import net.minecraft.client.network.ServerInfo;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
@@ -80,7 +82,14 @@ public final class HypixelModule extends Module {
 	public static boolean onHypixel() {
 		net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
 		ServerInfo server = mc.getCurrentServerEntry();
-		return server != null && server.address != null && server.address.toLowerCase(java.util.Locale.ROOT).contains("hypixel.net");
+		if (mc.getNetworkHandler() == null || server == null || server.address == null) {
+			return false;
+		}
+		String host = ServerAddress.parse(server.address.trim()).getAddress().toLowerCase(Locale.ROOT);
+		if (host.endsWith(".")) {
+			host = host.substring(0, host.length() - 1);
+		}
+		return host.equals("hypixel.net") || host.endsWith(".hypixel.net");
 	}
 
 	@Override

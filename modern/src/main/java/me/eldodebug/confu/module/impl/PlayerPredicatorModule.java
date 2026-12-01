@@ -138,15 +138,6 @@ public final class PlayerPredicatorModule extends Module {
 		}
 	}
 
-	private static boolean isHypixel() {
-		return mcServerAddress() != null && mcServerAddress().contains("hypixel");
-	}
-
-	private static String mcServerAddress() {
-		return net.minecraft.client.MinecraftClient.getInstance().getCurrentServerEntry() == null ? null
-				: net.minecraft.client.MinecraftClient.getInstance().getCurrentServerEntry().address;
-	}
-
 	private static void render(WorldRenderContext ctx) {
 		PlayerPredicatorModule mod;
 		try {
@@ -158,7 +149,7 @@ public final class PlayerPredicatorModule extends Module {
 		if (!mod.isEnabled() || target == null || mod.mc.player == null) {
 			return;
 		}
-		if (mod.realTargetPosition.squareDistanceTo(target.getX(), target.getY(), target.getZ()) <= 0.00001 || isHypixel()) {
+		if (mod.realTargetPosition.squareDistanceTo(target.getX(), target.getY(), target.getZ()) <= 0.00001 || HypixelModule.onHypixel()) {
 			return;
 		}
 
