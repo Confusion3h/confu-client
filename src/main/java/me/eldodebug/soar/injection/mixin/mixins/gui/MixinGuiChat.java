@@ -9,7 +9,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import me.eldodebug.soar.hooks.GuiChatHook;
 import me.eldodebug.soar.management.mods.impl.ChatTranslateMod;
-import me.eldodebug.soar.utils.Multithreading;
 import net.minecraft.client.gui.GuiChat;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiTextField;
@@ -41,10 +40,9 @@ public class MixinGuiChat extends GuiScreen {
         
         if (s.length() > 0) {
         	
-    		if(ChatTranslateMod.getInstance().isToggled() && GuiChatHook.isToggled()) {
-    			Multithreading.runAsync(() -> {
-    				GuiChatHook.sendTranslatedMessage(s);
-    			});
+			if(ChatTranslateMod.getInstance().isToggled() && GuiChatHook.isToggled()
+					&& !s.startsWith("/") && !s.startsWith(".soarcmd")) {
+				GuiChatHook.sendTranslatedMessage(s);
     		} else {
     			this.sendChatMessage(s);
     		}

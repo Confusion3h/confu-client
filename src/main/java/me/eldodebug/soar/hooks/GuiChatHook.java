@@ -3,12 +3,15 @@ package me.eldodebug.soar.hooks;
 import java.awt.Color;
 
 import me.eldodebug.soar.utils.ColorUtils;
+import me.eldodebug.soar.utils.Multithreading;
 import me.eldodebug.soar.utils.mouse.MouseUtils;
 import me.eldodebug.soar.utils.render.RenderUtils;
 import me.eldodebug.soar.utils.translate.Translator;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.util.EnumChatFormatting;
 
 public class GuiChatHook {
@@ -59,17 +62,27 @@ public class GuiChatHook {
 	}
 	
     public static void sendTranslatedMessage(String message) {
-    	
-    	String lastMessage = message;
-    	
-    	if(!lastMessage.startsWith(".soarcmd") || !lastMessage.startsWith("/")) {
-    		try {
-				lastMessage = Translator.translate(lastMessage, Translator.AUTO_DETECT, translateTo);
-			} catch (Exception e) {}
-    	}
-    	
-        mc.ingameGUI.getChatGUI().addToSentMessages(lastMessage);
-        mc.thePlayer.sendChatMessage(lastMessage);
+        EntityPlayerSP player = mc.thePlayer;
+        WorldClient world = mc.theWorld;
+        if (player == null || world == null) {
+            return;
+        }
+
+        String language = translateTo;
+        Multithreading.runAsync(() -> {
+            String result = message;
+            try {
+                result = Translator.translate(message, Translator.AUTO_DETECT, language);
+            } catch (Exception ignored) {
+            }
+            String translated = result;
+            mc.addScheduledTask(() -> {
+                if (mc.thePlayer == player && mc.theWorld == world) {
+                    mc.ingameGUI.getChatGUI().addToSentMessages(translated);
+                    player.sendChatMessage(translated);
+                }
+            });
+        });
     }
 
 	public static boolean isToggled() {
