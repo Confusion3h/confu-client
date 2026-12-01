@@ -87,6 +87,7 @@ public class ProfileManager {
 							id++;
 						} catch (Exception e) {
 							GlideLogger.error("Failed to load profile", e);
+							keepBrokenCopy(f);
 						}
 					}
 				}
@@ -367,6 +368,18 @@ public class ProfileManager {
 			}
 		} catch (Exception e) {
 			GlideLogger.error("Failed to load profile", e);
+			keepBrokenCopy(file);
+		}
+	}
+	
+	/** An unreadable profile is overwritten on the next save, so keep a copy the user can recover. */
+	private static void keepBrokenCopy(File file) {
+		try {
+			File broken = new File(file.getParentFile(), file.getName() + ".broken");
+			java.nio.file.Files.copy(file.toPath(), broken.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+			GlideLogger.warn("Kept the unreadable profile as " + broken.getName());
+		} catch (Exception copyError) {
+			GlideLogger.error("Could not back up " + file.getName(), copyError);
 		}
 	}
 	
