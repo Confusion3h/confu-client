@@ -51,7 +51,8 @@ public class BackgroundManager {
 
 		ArrayList<String> removeImages = load();
 		
-		for(File f : bgCacheDir.listFiles()) {
+		File[] files = bgCacheDir.listFiles();
+		for(File f : files == null ? new File[0] : files) {
 			if(FileUtils.getExtension(f).equals("png")) {
 				if(!removeImages.isEmpty() && removeImages.contains(f.getName())) {
 					f.delete();

@@ -38,7 +38,8 @@ public class ScreenshotManager {
 			fileManager.createFile(dataJson);
 		}
 		
-		for(File f : fileManager.getScreenshotDir().listFiles()) {
+		File[] files = fileManager.getScreenshotDir().listFiles();
+		for(File f : files == null ? new File[0] : files) {
 			if(!removeScreenshots.isEmpty() && removeScreenshots.contains(f.getName())) {
 				f.delete();
 			}
@@ -113,12 +114,10 @@ public class ScreenshotManager {
 		
 		File screenshotDir = Glide.getInstance().getFileManager().getScreenshotDir();
 		
-		if(prevSize != screenshotDir.listFiles().length) {
-			
-			prevSize = screenshotDir.listFiles().length;
-			
-			for(File f : screenshotDir.listFiles()) {
-				
+		File[] files = screenshotDir.listFiles();
+		if (files != null && prevSize != files.length) {
+			prevSize = files.length;
+			for (File f : files) {
 				if(FileUtils.getExtension(f).equals("png")) {
 					if(!removeScreenshots.contains(f) && getScreenshotByFile(f) == null) {
 						screenshots.add(new Screenshot(f));
