@@ -14,6 +14,8 @@ import net.minecraft.client.gui.screen.Screen;
 public final class InventoryAnimation {
 
 	private static final Map<Screen, State> STATES = new WeakHashMap<>();
+	/** Screens whose own override (InventoryScreen, CreativeInventoryScreen) already mapped the mouse for this call. */
+	private static final Map<Screen, Integer> OUTER = new WeakHashMap<>();
 	private static int depth;
 
 	private InventoryAnimation() {
@@ -79,6 +81,19 @@ public final class InventoryAnimation {
 	public static double mapY(Screen screen, double mouseY) {
 		State state = STATES.get(screen);
 		return state == null || state.sy <= 0.001 ? mouseY : (mouseY - state.ymod) / state.sy;
+	}
+
+	/** Called by a subclass override after it mapped the mouse, so HandledScreen's super call doesn't map twice. */
+	public static void enterMapped(Screen screen) {
+		OUTER.merge(screen, 1, Integer::sum);
+	}
+
+	public static void exitMapped(Screen screen) {
+		OUTER.computeIfPresent(screen, (k, v) -> v <= 1 ? null : v - 1);
+	}
+
+	public static boolean isMappedByOuter(Screen screen) {
+		return OUTER.containsKey(screen);
 	}
 
 	public static void pop(DrawContext context) {
