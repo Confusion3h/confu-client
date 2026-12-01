@@ -103,18 +103,17 @@ public final class RearviewCamera {
 		Framebuffer particles = wr.confu$getParticles();
 		Framebuffer weather = wr.confu$getWeather();
 		Framebuffer clouds = wr.confu$getClouds();
-		if (transparency != null) {
-			wr.confu$setTransparency(null);
-			wr.confu$setTranslucent(null);
-			wr.confu$setEntity(null);
-			wr.confu$setParticles(null);
-			wr.confu$setWeather(null);
-			wr.confu$setClouds(null);
-		}
-
 		currentFov = fov;
 		recording = true;
 		try {
+			if (transparency != null) {
+				wr.confu$setTransparency(null);
+				wr.confu$setTranslucent(null);
+				wr.confu$setEntity(null);
+				wr.confu$setParticles(null);
+				wr.confu$setWeather(null);
+				wr.confu$setClouds(null);
+			}
 			renderer.renderWorld(partialTicks, System.nanoTime(), new MatrixStack());
 		} finally {
 			recording = false;
