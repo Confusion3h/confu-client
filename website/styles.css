@@ -118,6 +118,60 @@ html:not(.js) .intro, .intro.done { opacity: 0; visibility: hidden; pointer-even
 }
 .has-pointer .cursor-glow { opacity: 1; }
 
+/* ---------- custom dot cursor (fine pointers only) ---------- */
+.cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1000;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  mix-blend-mode: difference;
+  opacity: 0;
+  contain: layout style;
+}
+.cursor.is-on { opacity: 1; }
+.cursor.is-text { opacity: 0; }
+.cursor-dot,
+.cursor-ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: transform;
+}
+.cursor-dot {
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  background: #fff;
+}
+.cursor-ring {
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
+  border: 1px solid #fff;
+  opacity: .7;
+}
+@media (hover: hover) and (pointer: fine) {
+  html.has-custom-cursor,
+  html.has-custom-cursor * {
+    cursor: none !important;
+  }
+  html.has-custom-cursor input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]):not([type="range"]):not([type="image"]),
+  html.has-custom-cursor textarea,
+  html.has-custom-cursor select,
+  html.has-custom-cursor [contenteditable="true"],
+  html.has-custom-cursor [contenteditable=""] {
+    cursor: text !important;
+  }
+}
+@media (hover: none), (pointer: coarse) {
+  .cursor { display: none !important; }
+}
+
 /* ---------- floating pill nav ---------- */
 .nav-wrap { position: fixed; inset: 0 0 auto 0; z-index: 200; display: flex; flex-direction: column; align-items: center; padding: 16px 16px 0; pointer-events: none; }
 .nav {

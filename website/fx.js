@@ -127,4 +127,110 @@
       m.addEventListener("pointerleave", function () { m.style.transform = ""; });
     });
   }
+
+  // custom dot cursor: fine pointers only; no trailing easing when reduced motion
+  (function initCursor() {
+    var fine = window.matchMedia("(hover: hover) and (pointer: fine)");
+    var coarse = window.matchMedia("(pointer: coarse)");
+    var reduceTrail = window.matchMedia("(prefers-reduced-motion: reduce)");
+    var el = d.querySelector(".cursor");
+    var dot = el && el.querySelector(".cursor-dot");
+    var ring = el && el.querySelector(".cursor-ring");
+    if (!el || !dot || !ring) return;
+
+    var on = false, visible = false, hover = false, text = false;
+    var x = 0, y = 0, rx = 0, ry = 0, raf = 0;
+
+    function enable() {
+      return fine.matches && !coarse.matches;
+    }
+
+    function isText(t) {
+      if (!t || !t.closest) return false;
+      var n = t.closest("input, textarea, select, [contenteditable]:not([contenteditable='false'])");
+      if (!n) return false;
+      if (n.tagName === "INPUT") {
+        var typ = (n.type || "text").toLowerCase();
+        if (/^(button|submit|reset|checkbox|radio|file|color|range|image|hidden)$/.test(typ)) return false;
+      }
+      return true;
+    }
+
+    function isHover(t) {
+      if (!t || !t.closest) return false;
+      return !!t.closest("a, button, label, summary, [role='button'], .btn, .icon-btn, .ripple, .magnetic, select, input[type='button'], input[type='submit'], input[type='reset'], input[type='checkbox'], input[type='radio'], input[type='file'], input[type='color'], input[type='range']");
+    }
+
+    function tick() {
+      raf = 0;
+      var ease = reduceTrail.matches ? 1 : 0.2;
+      rx += (x - rx) * ease;
+      ry += (y - ry) * ease;
+      if (Math.abs(x - rx) < 0.05) rx = x;
+      if (Math.abs(y - ry) < 0.05) ry = y;
+      var scale = hover ? 1.7 : 1;
+      dot.style.transform = "translate3d(" + x + "px," + y + "px,0)";
+      ring.style.transform = "translate3d(" + rx + "px," + ry + "px,0) scale(" + scale + ")";
+      if (rx !== x || ry !== y) raf = requestAnimationFrame(tick);
+    }
+
+    function setState(t) {
+      var nextText = isText(t);
+      var nextHover = !nextText && isHover(t);
+      if (nextText !== text) {
+        text = nextText;
+        el.classList.toggle("is-text", text);
+      }
+      if (nextHover !== hover) {
+        hover = nextHover;
+        el.classList.toggle("is-hover", hover);
+      }
+    }
+
+    function onMove(e) {
+      if (!on) return;
+      if (e.pointerType && e.pointerType !== "mouse" && e.pointerType !== "pen") return;
+      x = e.clientX;
+      y = e.clientY;
+      setState(e.target);
+      if (!visible) {
+        visible = true;
+        rx = x;
+        ry = y;
+        el.classList.add("is-on");
+      }
+      if (!raf) raf = requestAnimationFrame(tick);
+    }
+
+    function hide() {
+      visible = false;
+      el.classList.remove("is-on", "is-hover", "is-text");
+    }
+
+    function sync() {
+      var should = enable();
+      if (should === on) return;
+      on = should;
+      root.classList.toggle("has-custom-cursor", on);
+      if (!on) {
+        if (raf) { cancelAnimationFrame(raf); raf = 0; }
+        hide();
+      }
+    }
+
+    window.addEventListener("pointermove", onMove, { passive: true });
+    d.addEventListener("mouseleave", hide);
+    d.documentElement.addEventListener("pointerleave", function (e) {
+      if (e.target === d.documentElement) hide();
+    });
+    window.addEventListener("blur", hide);
+    if (fine.addEventListener) {
+      fine.addEventListener("change", sync);
+      coarse.addEventListener("change", sync);
+    } else if (fine.addListener) {
+      fine.addListener(sync);
+      coarse.addListener(sync);
+    }
+    sync();
+  })();
 })();
